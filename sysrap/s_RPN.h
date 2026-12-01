@@ -6,6 +6,7 @@ s_RPN.h
 
 **/
 
+#include "sn.h"
 #include "srpn.h"
 #include "sparm.h"
 #include "sqat4.h"
@@ -102,6 +103,8 @@ struct s_RPN
     std::vector<float4> plan ;   // WIP - HMM would need to get planIdx planNum from q0
     std::vector<int>    lvid ;   // debug only
 
+    void add_node( const sn* nd, const double* v_data );
+
     bool is_empty() const ;
     void add_opernode( unsigned typecode, unsigned leftspan, unsigned rightspan, int lvid );
     void add_listnode( unsigned typecode, unsigned num_listprim, int lvid );
@@ -125,6 +128,27 @@ struct s_RPN
 
 #if defined(__CUDACC__) || defined(__CUDABE__)
 #else
+
+
+inline void s_RPN::add_node(const sn* nd, const double* v_data  )
+{
+    assert( nd->is_zero() == false && " ERROR - SHOULD BE ONLY ACTUAL NODES - RPN HAS NO PADDING CSG_ZERO NODES");
+    if(nd->is_operator())
+    {
+        add_opernode( nd->typecode, nd->leftspan(), nd->rightspan(), nd->lvid );
+    }
+    else if(nd->is_listnode())
+    {
+        add_listnode( nd->typecode, nd->num_child(), nd->lvid );
+    }
+    else if(nd->is_primitive())
+    {
+        sparm pa(nd->getPA_data());
+        qat4  it(v_data) ;
+        add_primnode( nd->typecode, nd->is_complement() , it.is_identity(), pa, it, nd->lvid );
+    }
+}
+
 
 inline bool s_RPN::is_empty() const
 {

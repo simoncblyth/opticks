@@ -46,6 +46,40 @@ struct CTRL
 #endif
 
 
+
+
+enum {
+    SIDE_UNDEF = 0,
+    SIDE_LEFT  = 1,
+    SIDE_RIGHT = 2
+};
+
+#if defined(DEBUG)  || defined(DEBUG_RECORD)
+static const char* SIDE_UNDEF_  = "SIDE_UNDEF" ;
+static const char* SIDE_LEFT_   = "SIDE_LEFT" ;
+static const char* SIDE_RIGHT_  = "SIDE_RIGHT" ;
+struct SIDE
+{
+    static const char* Name( int side )
+    {
+        const char* s = NULL ;
+        switch(side)
+        {
+            case SIDE_UNDEF:           s = SIDE_UNDEF_   ; break ;
+            case SIDE_LEFT:            s = SIDE_LEFT_    ; break ;
+            case SIDE_RIGHT:           s = SIDE_RIGHT_   ; break ;
+        }
+        return s ;
+    }
+};
+#endif
+
+
+
+
+
+
+
 typedef enum {
     State_Enter = 0,
     State_Exit  = 1,

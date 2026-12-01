@@ -35,7 +35,10 @@ if [[ "$arg" =~ info ]]; then
 fi
 
 if [[ "$arg" =~ gcc ]]; then
-   gcc $name.cc -std=c++17 -lstdc++ -lm -I.. -o $bin
+   gcc $name.cc \
+       -std=c++17 -lstdc++ -lm -I.. \
+       -DWITH_CHILD \
+       -o $bin
    [ $? -ne 0 ] && echo $BASH_SOURCE - gcc ERROR && exit 1
 fi
 

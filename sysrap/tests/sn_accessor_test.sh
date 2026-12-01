@@ -1,29 +1,39 @@
-#!/bin/bash -l 
+#!/bin/bash
 usage(){ cat << EOU
 sn_accessor_test.sh
 =====================
+
+~/o/sysrap/tests/sn_accessor_test.sh
 
 
 EOU
 }
 
-SDIR=$(cd $(dirname $BASH_SOURCE) && pwd)
+cd $(dirname $(realpath $BASH_SOURCE))
+
 name=sn_accessor_test
 
-export FOLD=/tmp/$name
+tmp=/tmp/$USER/opticks
+export TMP=${TMP:-$tmp}
+export FOLD=$TMP/$name
 mkdir -p $FOLD
 
 bin=$FOLD/$name
-script=$SDIR/$name.py 
- 
+script=$name.py
+
 #defarg="info_build_run_ana"
 defarg="info_build_run"
 arg=${1:-$defarg}
 
-opt=-DWITH_CHILD
 
 
-base=/tmp/blyth/opticks/U4TreeCreateTest/stree/_csg
+source $HOME/.opticks/GEOM/GEOM.sh
+
+CFB=${GEOM}_CFBaseFromGEOM
+export FOLD=${!CFB}/CSGFoundry/SSim/stree
+
+base=$FOLD/_csg
+#base=/tmp/blyth/opticks/U4TreeCreateTest/stree/_csg
 #base=/tmp/U4Polycone_test/_csg
 
 export BASE=${BASE:-$base}
@@ -31,42 +41,46 @@ export s_csg_level=0
 export s_pool_level=0
 
 
-vars="BASH_SOURCE SDIR bin script opt BASE"
+vars="BASH_SOURCE tmp TMP bin script CFB FOLD BASE"
 
-if [ "${arg/info}" != "$arg" ]; then 
-    for var in $vars ; do printf "%20s : %s \n" "$var" "${!var}" ; done 
+if [ "${arg/info}" != "$arg" ]; then
+    for var in $vars ; do printf "%20s : %s \n" "$var" "${!var}" ; done
 fi
 
-if [ "${arg/build}" != "$arg" ]; then 
-    gcc $SDIR/$name.cc \
-        $SDIR/../sn.cc \
-        $SDIR/../s_tv.cc \
-        $SDIR/../s_pa.cc \
-        $SDIR/../s_bb.cc \
-        $SDIR/../s_csg.cc \
-        -I$SDIR/.. \
+if [ "${arg/build}" != "$arg" ]; then
+    gcc $name.cc \
+        ../sn.cc \
+        ../s_tv.cc \
+        ../s_pa.cc \
+        ../s_bb.cc \
+        ../s_csg.cc \
+        -I.. \
         -I$OPTICKS_PREFIX/externals/glm/glm \
-        $opt -g -std=c++11 -lstdc++ -o $bin
-    [ $? -ne 0 ] && echo $BASH_SOURCE build error && exit 1 
-fi 
+        -DWITH_CHILD \
+        -g -std=c++17 -lstdc++ -o $bin
+    [ $? -ne 0 ] && echo $BASH_SOURCE build error && exit 1
+fi
 
-if [ "${arg/run}" != "$arg" ]; then 
+if [ "${arg/run}" != "$arg" ]; then
     $bin
-    [ $? -ne 0 ] && echo $BASH_SOURCE run error && exit 2 
-fi 
+    [ $? -ne 0 ] && echo $BASH_SOURCE run error && exit 2
+fi
 
-if [ "${arg/dbg}" != "$arg" ]; then 
-    case $(uname) in 
-    Linux)   gdb__ $bin ;;
-    Darwin) lldb__ $bin ;;
-    esac
+if [ "${arg/dbg}" != "$arg" ]; then
+    source dbg__.sh
+    dbg__ $bin
     [ $? -ne 0 ] && echo $BASH_SOURCE dbg error && exit 3
-fi 
+fi
 
-if [ "${arg/ana}" != "$arg" ]; then 
+if [ "${arg/pdb}" != "$arg" ]; then
     ${IPYTHON:-ipython} --pdb -i $script
-    [ $? -ne 0 ] && echo $BASH_SOURCE ana error && exit 4
-fi 
+    [ $? -ne 0 ] && echo $BASH_SOURCE pdb error && exit 4
+fi
 
-exit 0 
+if [ "${arg/ana}" != "$arg" ]; then
+    ${PYTHON:-python} $script
+    [ $? -ne 0 ] && echo $BASH_SOURCE ana error && exit 5
+fi
+
+exit 0
 

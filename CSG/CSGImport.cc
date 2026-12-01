@@ -671,6 +671,7 @@ CSGNode* CSGImport::importNode(int nodeOffset, int partIdx, const snode& node, c
     const double* PA_data =  nd ? nd->getPA_data() : nullptr ;
     const double* BB_data = aabb ? aabb : nullptr  ;
 
+
     CSGNode* n = fd->addNode();
 
     n->setTypecode( typecode );
@@ -682,21 +683,8 @@ CSGNode* CSGImport::importNode(int nodeOffset, int partIdx, const snode& node, c
 
     if(write_rpn)
     {
-        assert( nd->is_zero() == false && " ERROR - SHOULD BE ONLY ACTUAL NODES - NO PADDING CSG_ZERO NODES");
-        if(nd->is_operator())
-        {
-            fd->rpn->add_opernode( nd->typecode, nd->leftspan(), nd->rightspan(), nd->lvid );
-        }
-        else if(nd->is_listnode())
-        {
-            fd->rpn->add_listnode( nd->typecode, nd->num_child(), nd->lvid );
-        }
-        else if(nd->is_primitive())
-        {
-            sparm pa(nd->getPA_data());
-            qat4  it( tv ? glm::value_ptr(tv->v) : nullptr ) ;
-            fd->rpn->add_primnode( nd->typecode, nd->is_complement() , it.is_identity(), pa, it, nd->lvid );
-        }
+        const double* v_data = tv ? glm::value_ptr(tv->v) : nullptr ;
+        fd->rpn->add_node( nd, v_data );
     }
 
     return n ;

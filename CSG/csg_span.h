@@ -63,6 +63,9 @@ int csg_span_push(
     const int16_t endIdx,
     const float tmin)
 {
+#ifdef DEBUG
+    assert( tr.curr + 1 < SPAN_STACK_SIZE );
+#endif
     if (tr.curr >= SPAN_STACK_SIZE - 1) return ERROR_SPAN_OVERFLOW;
     const int idx = ++tr.curr;
     tr.span[idx] = csg_span_pack16(beginIdx, endIdx);
@@ -109,6 +112,9 @@ int csg_span_pop(
     int16_t& endIdx,
     float& tmin)
 {
+#ifdef DEBUG
+    assert( tr.curr >= 0 );
+#endif
     if (tr.curr < 0) return ERROR_POP_EMPTY;
     const int idx = tr.curr--;
     csg_span_unpack16(tr.span[idx], beginIdx, endIdx);

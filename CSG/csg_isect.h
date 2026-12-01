@@ -30,11 +30,12 @@ csg_isect_pop0
 struct csg_isect
 {
    float4 data[CSG_ISECT_SIZE] ;
+   int    side[CSG_ISECT_SIZE] ;
    int curr ;
 };
 
 CSG_FUNC
-int csg_isect_push(csg_isect& csg, const float4& isect )
+int csg_isect_push(csg_isect& csg, const float4& isect, int side )
 {
 #ifdef DEBUG
      assert( csg.curr < CSG_STACK_SIZE );
@@ -42,23 +43,45 @@ int csg_isect_push(csg_isect& csg, const float4& isect )
     if(csg.curr >= CSG_STACK_SIZE - 1) return ERROR_OVERFLOW ;
     csg.curr++ ;
     csg.data[csg.curr] = isect ;
+    csg.side[csg.curr] = side ;
 
     return 0 ;
 }
 CSG_FUNC
-int csg_isect_pop(csg_isect& csg, float4& isect)
+int csg_isect_pop(csg_isect& csg, float4& isect, int& side )
 {
+#ifdef DEBUG
+    assert( csg.curr >= 0);
+#endif
     if(csg.curr < 0) return ERROR_POP_EMPTY ;
     isect = csg.data[csg.curr] ;
+    side  = csg.side[csg.curr] ;
     csg.curr-- ;
     return 0 ;
 }
 
 CSG_FUNC
-int csg_isect_pop0(csg_isect& csg)   // pop without returning anything
+int csg_isect_pop0(csg_isect& csg)
 {
+#ifdef DEBUG
+    assert( csg.curr >= 0);
+#endif
     if(csg.curr < 0) return ERROR_POP_EMPTY ;
     csg.curr-- ;
     return 0 ;
 }
+
+CSG_FUNC
+int csg_isect_pop0_pair(csg_isect& csg)
+{
+#ifdef DEBUG
+    assert( csg.curr >= 1);
+#endif
+    if(csg.curr < 1) return ERROR_POP_EMPTY ;
+    csg.curr -= 2 ;
+    return 0 ;
+}
+
+
+
 

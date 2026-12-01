@@ -139,5 +139,44 @@ LHS, then whenever a CTRL_LOOP_A finishes and leaves [RHS, LHS], either:
 
 
 
+#ifdef DEBUG
+                printf("// %3d : stack peeking : left %d right %d (stackIdx)  %15s  l:%5s %10.4f    r:%5s %10.4f     leftIsCloser %d -> %s \n",
+                           nodeIdx,left,right,
+                           CSG::Name(typecode),
+                           IntersectionState::Name(l_state), t_left,
+                           IntersectionState::Name(r_state), t_right,
+                           leftIsCloser,
+                           CTRL::Name(ctrl)  );
+#endif
+
+
+
+
+
+
+                if( topside == SIDE_UNDEF && underside == SIDE_UNDEF )
+                {
+                    left = underIdx ;
+                    right = topIdx ;
+                }
+                else if( topside == SIDE_UNDEF && underside > SIDE_UNDEF )
+                {
+                    left  = underside == SIDE_LEFT ? underIdx : topIdx     ;
+                    right = underside == SIDE_LEFT ? topIdx   : underIdx ;
+                }
+                else if( topside > SIDE_UNDEF && underside == SIDE_UNDEF )
+                {
+                    left  = topside == SIDE_LEFT ? topIdx    : underIdx  ;
+                    right = topside == SIDE_LEFT ? underIdx  : topIdx      ;
+                }
+                else if( topside > SIDE_UNDEF && underside > SIDE_UNDEF && topside != underside )
+                {
+                    left  = topside == SIDE_RIGHT ? underIdx : topIdx   ;
+                    right = topside == SIDE_RIGHT ? topIdx   : underIdx ;
+                }
+
+
+
+
 
 

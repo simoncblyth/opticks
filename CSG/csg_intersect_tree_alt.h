@@ -141,7 +141,7 @@ float distance_tree_alt<CSGNode_traits>(
         if( node_or_leaf )
         {
             // could explicitly branch here on distance_node_contiguous or distance_leaf
-            distance = distance_node(global_position, nd, node, plan0, itra0 ) ;
+            distance = distance_node_alt<CSGNode_traits>(global_position, nd, node, plan0, itra0, parm0 ) ;
             stack.push(distance) ;
         }
         else
@@ -540,7 +540,7 @@ void intersect_tree_alt<CSGNode_traits>(
                 float4 nd_isect = make_float4(0.f, 0.f, 0.f, 0.f) ;
 
                 bool nd_valid_isect(false);
-                intersect_node( nd_valid_isect, nd_isect, nd, node, plan0, itra0, tmin, ray_origin, ray_direction, dumpxyz );
+                intersect_node_alt<CSGNode_traits>( nd_valid_isect, nd_isect, nd, node, plan0, itra0, parm, tmin, ray_origin, ray_direction, dumpxyz );
                 // funny that hit or miss does not seem to be used here : presumably relying on the t value
 
 #ifdef DEBUG_PIDXYZ
@@ -910,7 +910,6 @@ void intersect_tree_alt<srpn_traits>(
 {
     const int numNode=node->subNum() ;   // SO THIS SHOULD NO LONGER EVER BE 1
     float propagate_epsilon = 0.0001f ;  // ?
-    int ierr = 0 ;
 
     csg_span tr ;  // formerly tranche
     tr.curr = -1 ;
@@ -924,17 +923,13 @@ void intersect_tree_alt<srpn_traits>(
     {
         float tmin ;    // NB different from t_min when looping
         int beginIdx, endIdx ;
-        ierr = csg_span_pop(tr, beginIdx, endIdx, tmin );
-#ifdef DEBUG
-        assert( ierr == 0 );
-#endif
-        if(ierr) break ;
+        csg_span_pop(tr, beginIdx, endIdx, tmin );
 
         int nodeIdx = beginIdx ;
         while( nodeIdx < endIdx )
         {
             const typename srpn_traits::NodePtr nd = node + nodeIdx  ;   // nodeIdx is offset from root in RPN
-            OpticksCSG typecode = (OpticksCSG)nd->typecode() ;
+            OpticksCSG_t typecode = (OpticksCSG_t)nd->typecode() ;
 
 #ifdef DEBUG
             printf("//intersect_tree_alt  nodeIdx %d CSG::Name %10s  \n", nodeIdx, CSG::Name(typecode) );
@@ -947,24 +942,36 @@ void intersect_tree_alt<srpn_traits>(
                 float4 nd_isect = make_float4(0.f, 0.f, 0.f, 0.f) ;
                 bool nd_valid_isect(false);
                 intersect_node_alt<srpn_traits>( nd_valid_isect, nd_isect, nd, node, plan0, itra0, parm, tmin, ray_origin, ray_direction, dumpxyz );
-                ierr = csg_isect_push(csg, nd_isect);
-#ifdef DEBUG
-                assert( ierr == 0 );
-#endif
+                csg_isect_push(csg, nd_isect, SIDE_UNDEF );
             }
             else
             {
 
 #ifdef DEBUG
-                assert( csg.curr >= 1 );
+                assert( csg.curr >= 1 ); // operator node - should be at least two isect on stack
 #endif
-
-               // operator node : peek at the top of the stack
-
+                // operator node - should be at least two entries : peek at the top of the stack
                 // RPN should push left then right, then pop right first - but looping can mess that up
 
-                int left  = csg.curr-1 ;
-                int right = csg.curr   ;
+                int topIdx = csg.curr ;
+                int underIdx = csg.curr - 1 ;
+
+                int topside = csg.side[topIdx] ;           // 0:UNDEF, 1:LEFT, 2:RIGHT
+                int underside = csg.side[underIdx] ;
+#ifdef DEBUG
+                if( topside > SIDE_UNDEF && underside > SIDE_UNDEF )
+                {
+                    assert(topside != underside);
+                }
+#endif
+                // Standard RPN order: under = LEFT, top = RIGHT  (ie top_is_left:False)
+                // Flip only when top is explicitly LEFT, or top is UNDEF and under is explicitly RIGHT
+
+                bool top_is_left = (topside == SIDE_LEFT) ||
+                                   (topside == SIDE_UNDEF && underside == SIDE_RIGHT) ;
+
+                int left  = top_is_left ? topIdx : underIdx ;
+                int right = top_is_left ? underIdx : topIdx ;
 
                 IntersectionState_t l_state = CSG_CLASSIFY( csg.data[left],  ray_direction, tmin );
                 IntersectionState_t r_state = CSG_CLASSIFY( csg.data[right], ray_direction, tmin );
@@ -1013,22 +1020,12 @@ void intersect_tree_alt<srpn_traits>(
                                            Kensler_LUT::lookup<false>( typecode , l_state, r_state )
                                         ;
 
-
-#ifdef DEBUG
-                printf("// %3d : stack peeking : left %d right %d (stackIdx)  %15s  l:%5s %10.4f    r:%5s %10.4f     leftIsCloser %d -> %s \n",
-                           nodeIdx,left,right,
-                           CSG::Name(typecode),
-                           IntersectionState::Name(l_state), t_left,
-                           IntersectionState::Name(r_state), t_right,
-                           leftIsCloser,
-                           CTRL::Name(ctrl)  );
-#endif
-
                 unsigned act = UNDEFINED ;
-
                 if(ctrl < CTRL_LOOP_A) // non-looping : CTRL_RETURN_MISS/CTRL_RETURN_A/CTRL_RETURN_B/CTRL_RETURN_FLIP_B "returning" with a push
                 {
                     float4 result = ctrl == CTRL_RETURN_MISS ?  make_float4(0.f, 0.f, 0.f, 0.f ) : csg.data[ctrl == CTRL_RETURN_A ? left : right] ;
+                    int side      = ctrl == CTRL_RETURN_MISS ?  SIDE_UNDEF                       : ( ctrl == CTRL_RETURN_A ? SIDE_LEFT : SIDE_RIGHT ) ;
+
                     if(ctrl == CTRL_RETURN_FLIP_B)
                     {
                         result.x = -result.x ;
@@ -1036,78 +1033,50 @@ void intersect_tree_alt<srpn_traits>(
                         result.z = -result.z ;
                     }
 
-                    ierr = csg_isect_pop0(csg);
-#ifdef DEBUG
-                    if(ierr) break ;
-#endif
-                    ierr = csg_isect_pop0(csg);
-#ifdef DEBUG
-                    if(ierr) break ;
-#endif
-                    ierr = csg_isect_push(csg, result);
-#ifdef DEBUG
-                    if(ierr) break ;
-#endif
-
+                    csg_isect_pop0_pair(csg);
+                    csg_isect_push(csg, result, side);
 
                     act = CONTINUE ;
-
                 }
                 else   //   CTRL_LOOP_A/CTRL_LOOP_B
                 {
-                    int loopside  = ctrl == CTRL_LOOP_A ? left : right ;
-                    int otherside = ctrl == CTRL_LOOP_A ? right : left ;
+                    bool loopLeft = ctrl == CTRL_LOOP_A ;
+
+                    int loopside_stack_ptr = loopLeft ? left  : right ;
+
+                    int keepside_stack_ptr = loopLeft ? right : left ;
+                    int keepside           = loopLeft ? SIDE_RIGHT : SIDE_LEFT ;
+                    float4 keepisect       = csg.data[keepside_stack_ptr] ;  // need keepisect as pop about to invalidate indices
+
+                    float tminAdvanced = fabsf(csg.data[loopside_stack_ptr].w) + propagate_epsilon ;
+
+                    csg_isect_pop0_pair(csg);
+                    csg_isect_push(csg, keepisect, keepside );
+
+                    // looping is effectively backtracking, pop both and put keepside back
 
                     unsigned leftspan = nd->leftspan();
                     unsigned rightspan = nd->rightspan();
 
-                    float tminAdvanced = fabsf(csg.data[loopside].w) + propagate_epsilon ;
-                    float4 other = csg.data[otherside] ;  // need tmp as pop about to invalidate indices
-
-                    ierr = csg_isect_pop0(csg);
-#ifdef DEBUG
-                    if(ierr) break ;
-#endif
-
-                    ierr = csg_isect_pop0(csg);
-#ifdef DEBUG
-                    if(ierr) break ;
-#endif
-
-                    ierr = csg_isect_push(csg, other);
-#ifdef DEBUG
-                    if(ierr) break ;
-#endif
-
-
-
-
-                    // looping is effectively backtracking, pop both and put otherside back
-                    // SOURCE OF LEFT/RIGHT CONFUSION ?
-
-                    bool loopLeft = ctrl == CTRL_LOOP_A ;
                     int loopStart = loopLeft ? nodeIdx - rightspan - leftspan : nodeIdx - rightspan  ;
                     int loopEnd   = loopLeft ? nodeIdx - rightspan            : nodeIdx              ;
 
-                    ierr = csg_span_push( tr, nodeIdx,   endIdx,  tmin );         if(ierr) break ;
-                    ierr = csg_span_push( tr, loopStart, loopEnd, tminAdvanced ); if(ierr) break ;
+                    // span to proceed with after looping (should that be nodeIdx+1 ?)
+                    csg_span_push( tr, nodeIdx,   endIdx,  tmin );
+                    csg_span_push( tr, loopStart, loopEnd, tminAdvanced );
 
                     act = BREAK  ;
-
                 }                      // "return" or "recursive call"
-
 
                 if(act == BREAK)
                 {
                      break ;
                 }
-            }                          // "primitive" or "operation"
-            nodeIdx += 1 ;
+            }                 // "primitive" or "operation"
+            nodeIdx += 1 ;    // RPN serialization is inherently in postorder - so just increment
         }                     // node traversal
-        if(ierr) break ;
-    }                        // subtree tranches
+    }                         // subtree tranches
 
-    ierr |= (( csg.curr !=  0)  ? ERROR_END_EMPTY : 0)  ;
 
     if(csg.curr == 0)
     {
