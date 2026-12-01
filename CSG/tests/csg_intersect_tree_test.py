@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-csg_intersect_prim_test.py
+csg_intersect_tree_test.py
 ===========================
 
    [:,0,3] > 0
@@ -43,7 +43,7 @@ if __name__ == '__main__':
         print(r_nrm)
 
 
-        label = "CSG/tests/csg_intersect_prim_test.sh "
+        label = "CSG/tests/csg_intersect_tree_test.sh "
 
         if MODE in [0,1]:
             print("not plotting as MODE %d in environ" % MODE )

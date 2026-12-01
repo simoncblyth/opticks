@@ -15,6 +15,8 @@ Excercise with eg::
    sreport__CONFIG=creator cxs_min.sh report
 
 
+TODO: Get this to work from just two files : SProf.txt and run_meta.txt
+
 **/
 
 struct sreport_Creator

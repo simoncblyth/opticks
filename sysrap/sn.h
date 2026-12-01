@@ -1558,6 +1558,17 @@ inline int sn::num_node_r(int d) const
 }
 
 
+/**
+sn::leftspan
+-------------
+
+Note that this includes the prim of any listnode and the listnode heads
+of any listnode within the trees as well as binary tree nodes.  This
+works because sn WITH_CHILD is actually an n-ary tree where listnodes
+are represented by  n-ary nodes.
+
+**/
+
 inline int sn::leftspan() const
 {
     if(!is_operator()) return 0 ;
@@ -1567,6 +1578,15 @@ inline int sn::leftspan() const
     return left->num_node();
 #endif
 }
+
+/**
+sn::rightspan
+-------------
+
+See comment in sn::leftspan
+
+**/
+
 
 inline int sn::rightspan() const
 {

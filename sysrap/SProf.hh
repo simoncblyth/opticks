@@ -99,7 +99,6 @@ Usage
     ./qudarap/QSim.cc:    SProf::Write(); // per-event write, so have something in case of crash
     ./sysrap/SEvt.cc:    SProf::Write();
     ./sysrap/SEvt.cc:    SProf::Write();
-    ./sysrap/SProf.hh:    SProf::Write("run_meta.txt", true );
     ./sysrap/SProf.hh:inline void SProf::Write(bool append)
     ./sysrap/SProf.hh:    if(!WRITE) std::cerr << "SProf::Write DISABLED, enable[export SProf__WRITE=1] disable[unset SProf__WRITE]\n" ;
     ./sysrap/tests/SProfTest.cc:        SProf::Write();      // frequent write to have something in case of crash
@@ -137,18 +136,6 @@ Slurm array running without overwriting SProf.txt and other logs
     ...invoke executable...
     popd
 
-
-Former Kludge, now removed
----------------------------
-
-Formerly shared output from SProf into the run_meta.txt, using::
-
-    SProf::Write("run_meta.txt", true );
-    // HMM: this relying on relative path, ie on the invoking directory
-
-HMM Combining run metadata in run_meta.txt
-(from SEvt::RUN_META) together with profiling info from here
-was a kludge that was removed as it complicates things.
 
 **/
 

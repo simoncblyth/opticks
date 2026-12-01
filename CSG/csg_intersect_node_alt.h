@@ -1001,8 +1001,8 @@ void intersect_node_alt(
 }
 
 /**
-distance_node
-----------------
+distance_node_alt
+------------------
 
 **/
 

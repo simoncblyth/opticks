@@ -16,7 +16,8 @@ enum {
      ERROR_POP_EMPTY             = 0x1 << 12,
      ERROR_XOR_SIDE              = 0x1 << 13,
      ERROR_END_EMPTY             = 0x1 << 14,
-     ERROR_ROOT_STATE            = 0x1 << 15
+     ERROR_ROOT_STATE            = 0x1 << 15,
+     ERROR_SPAN_OVERFLOW         = 0x1 << 16
 };
 
 

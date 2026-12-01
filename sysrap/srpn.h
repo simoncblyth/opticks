@@ -22,6 +22,7 @@ identity transforms. This shared index means that rpn serialization will need
 to also populate rpn_param and rpn_transform buffers minting the shared
 index as it goes.
 
+
 **/
 
 
@@ -64,6 +65,8 @@ struct srpn
     SRPN_METHOD bool is_complement() const ;
     SRPN_METHOD int  index() const ;  // shared index into rpn_param + rpn_tran buffers
 
+    SRPN_METHOD unsigned subNum() const ;
+
 #if defined(__CUDACC__) || defined(__CUDABE__)
 #else
     std::string desc() const ;
@@ -103,6 +106,25 @@ SRPN_METHOD void srpn::set_primnode(unsigned typecode, bool complement, bool ide
 SRPN_METHOD bool srpn::is_complement() const { return ((data >> 7) & 0x1u) != 0; }
 SRPN_METHOD bool srpn::is_identity_transform() const   { return ((data >> 8) & 0x1u) != 0; }
 SRPN_METHOD int srpn::index() const {       return (data >> 9) & 0xFFFFu; }
+
+/**
+srpn::subNum (historical name to match CSGNode, "totalNode" more appropriate)
+------------------------------------------------------------------------------
+
+See CSGImport::importPrim where CSGNode::setSubNum
+is called for compound nodes - including the root node of boolean trees.
+
+Q: Do leftspan/rightspan in RPN geometry include the prim of listnode within the left and right subtrees ?
+A: YES, it must do for navigation by span to work - see sn::leftspan comment
+
+**/
+
+SRPN_METHOD unsigned srpn::subNum() const
+{
+    unsigned tc = typecode();
+    return tc < CSG_LEAF ? ( tc < CSG_NODE ?  1u + leftspan() + rightspan() : 1u + listprim() ) : 1u ;
+}
+
 
 
 #if defined(__CUDACC__) || defined(__CUDABE__)

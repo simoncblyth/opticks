@@ -1,21 +1,21 @@
 #!/bin/bash
 usage(){ cat << EOU
-csg_intersect_prim_test.sh
+csg_intersect_tree_test.sh
 =============================
 
 Purely CPU side testing of headers used with CUDA GPU side.
 
 ::
 
-    ~/o/CSG/tests/csg_intersect_prim_test.sh
+    ~/o/CSG/tests/csg_intersect_tree_test.sh
 
-    MODE=3 CIRCLE=0,0,50,100 NCIRCLE=0,0,1 ~/o/CSG/tests/csg_intersect_prim_test.sh pdb
+    MODE=3 CIRCLE=0,0,50,100 NCIRCLE=0,0,1 ~/o/CSG/tests/csg_intersect_tree_test.sh pdb
 
 
 EOU
 }
 
-name=csg_intersect_prim_test
+name=csg_intersect_tree_test
 cd $(dirname $(realpath $BASH_SOURCE))
 
 #test=HalfSpaceOne
@@ -48,6 +48,7 @@ if [ "${arg/build}" != "$arg" ]; then
        ../CSGNode.cc \
        -std=c++17 -lstdc++ -lm \
        -I..  \
+       -DWITH_CSG_ALT \
        -I${OPTICKS_PREFIX}/externals/plog/include \
        -I${OPTICKS_PREFIX}/include/OKConf \
        -I${OPTICKS_PREFIX}/include/SysRap \

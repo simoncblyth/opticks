@@ -32,11 +32,23 @@ srpn_traits
 Traits aiming to allow testing alternate node impl without lots of code duplication.
 NB accessors must follow signatures of CSGNode_traits from CSGNode.h
 
+
+
+Q: With CBT CSG compound nodes including the root node of boolean trees
+   "subNum" (added for listnodes) carries the total number of nodes of the CBT,
+   what is the RPN equivalent ?
+
+A: presumably : leftspan + rightspan + 1 ?
+
+
+
+
 **/
 
 
 struct srpn_traits
 {
+    using NodeType = srpn ;
     using NodePtr = const srpn* ;
 
     SRPN_METHOD static void GetParm(NodePtr node, quad& q0, quad& q1, const sparm* parm)
@@ -57,11 +69,10 @@ struct srpn_traits
     }
     SRPN_METHOD static  unsigned GetListPrimOffset(NodePtr node)
     {
-        return 1u ;
+        return 1u ; // with RPN the prim immediately follow the listnode
     }
     SRPN_METHOD static  NodePtr  GetListPrimNode(NodePtr node, NodePtr /*root*/, unsigned offset, unsigned idx )
     {
-        // with RPN the prim immediately follow the listnode
         return node + offset + idx ;
     }
 

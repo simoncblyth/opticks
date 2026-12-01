@@ -1,7 +1,13 @@
 /**
-csg_intersect_prim_test.cc
+csg_intersect_tree_test.cc
 ===========================
 
+This was formerly called csg_intersect_prim_test.cc but
+as the princupal header exercised by this test is csg_intersect_tree.h
+have renamed.
+
+Note that the top level "intersect_prim" method provided by csg_intersect_tree.h
+simply typecode dispatches to the relevant intersect method at tree/node/leaf level. 
 
 **/
 #include "NPFold.h"
@@ -17,6 +23,19 @@ csg_intersect_prim_test.cc
 #include "csg_intersect_node.h"
 #include "csg_intersect_tree.h"
 
+
+#ifdef WITH_CSG_ALT
+
+#include "sparm.h"
+#include "csg_intersect_leaf_alt.h"
+#include "csg_intersect_node_alt.h"
+#include "csg_intersect_tree_alt.h"
+#include "s_RPN.h"
+
+#endif
+
+
+
 struct Params
 {
     CSGNode*   node ;
@@ -28,7 +47,7 @@ struct Params
 };
 
 
-struct csg_intersect_prim_test
+struct csg_intersect_tree_test
 {
     static int Main();
     static int Intersect(bool& valid_isect, float4& isect, CSGNode* nd, float t_min, const float3 o, const float3 d);
@@ -44,7 +63,7 @@ struct csg_intersect_prim_test
     static int HalfCylinderXY();
 };
 
-inline int csg_intersect_prim_test::Main()
+inline int csg_intersect_tree_test::Main()
 {
     const char* TEST = ssys::getenvvar("TEST", "SphereOne");
     bool ALL = strcmp(TEST, "ALL") == 0 ;
@@ -58,7 +77,7 @@ inline int csg_intersect_prim_test::Main()
 }
 
 
-inline int csg_intersect_prim_test::Intersect(bool& valid_isect, float4& isect, CSGNode* nd, float t_min, const float3 o, const float3 d)
+inline int csg_intersect_tree_test::Intersect(bool& valid_isect, float4& isect, CSGNode* nd, float t_min, const float3 o, const float3 d)
 {
     Params params = {} ;
     isect.x = 0.f ;
@@ -70,7 +89,7 @@ inline int csg_intersect_prim_test::Intersect(bool& valid_isect, float4& isect, 
 }
 
 
-inline int csg_intersect_prim_test::One(CSGNode* nd, float t_min, const float3 o, const float3 d)
+inline int csg_intersect_tree_test::One(CSGNode* nd, float t_min, const float3 o, const float3 d)
 {
     float4 isect ;
     bool valid_isect ;
@@ -82,17 +101,17 @@ inline int csg_intersect_prim_test::One(CSGNode* nd, float t_min, const float3 o
           isect.x, isect.y, isect.z, isect.w ) ;
     return 0 ;
 }
-inline int csg_intersect_prim_test::SphereOne()
+inline int csg_intersect_tree_test::SphereOne()
 {
     CSGNode nd = CSGNode::Sphere(100.f);
     return One(&nd, 0.f, {0.f, 0.f, 0.f}, {0.f, 0.f, 1.f} );
 }
-inline int csg_intersect_prim_test::CylinderOne()
+inline int csg_intersect_tree_test::CylinderOne()
 {
     CSGNode nd = CSGNode::Cylinder(100.f, -50.f, 50.f);
     return One(&nd, 0.f, {0.f, 0.f, 0.f}, {0.f, 0.f, 1.f} );
 }
-inline int csg_intersect_prim_test::HalfSpaceOne()
+inline int csg_intersect_tree_test::HalfSpaceOne()
 {
     float v = 1.f/sqrtf(2.f);
     CSGNode nd = CSGNode::HalfSpace(v,v,0.f,0.f);
@@ -102,7 +121,7 @@ inline int csg_intersect_prim_test::HalfSpaceOne()
     return rc ;
 }
 
-inline int csg_intersect_prim_test::HalfCylinderOne()
+inline int csg_intersect_tree_test::HalfCylinderOne()
 {
     CSGNode* nd = CSGNode::HalfCylinder();
     int rc = 0 ;
@@ -113,7 +132,7 @@ inline int csg_intersect_prim_test::HalfCylinderOne()
 
 
 
-inline NP* csg_intersect_prim_test::XY(CSGNode* nd, int nx, int ny, float x0, float x1, float y0, float y1, float z, float _t_min, float3 ray_direction )
+inline NP* csg_intersect_tree_test::XY(CSGNode* nd, int nx, int ny, float x0, float x1, float y0, float y1, float z, float _t_min, float3 ray_direction )
 {
     const int N = nx*ny ;
     NP* xy = NP::Make<float>(N,4,4);
@@ -151,7 +170,7 @@ inline NP* csg_intersect_prim_test::XY(CSGNode* nd, int nx, int ny, float x0, fl
     return xy ;
 }
 
-bool csg_intersect_prim_test::Simtrace( CSGNode* nd, quad4& q )
+bool csg_intersect_tree_test::Simtrace( CSGNode* nd, quad4& q )
 {
     float3* ray_origin = q.v2() ;
     float3* ray_direction = q.v3() ;
@@ -175,7 +194,7 @@ bool csg_intersect_prim_test::Simtrace( CSGNode* nd, quad4& q )
 
 
 /**
-csg_intersect_prim_test::XY
+csg_intersect_tree_test::XY
 ----------------------------
 
                Z
@@ -194,11 +213,11 @@ csg_intersect_prim_test::XY
 
 HMM so far do not see issue of getting full circle with cxr_min.sh ?::
 
-    MODE=3 CIRCLE=0,0,50,100 NCIRCLE=0,0,1 ~/o/CSG/tests/csg_intersect_prim_test.sh pdb
+    MODE=3 CIRCLE=0,0,50,100 NCIRCLE=0,0,1 ~/o/CSG/tests/csg_intersect_tree_test.sh pdb
 
 **/
 
-inline int csg_intersect_prim_test::HalfCylinderXY()
+inline int csg_intersect_tree_test::HalfCylinderXY()
 {
     float radius = 100.f ;
     CSGNode* nd = nullptr ;
@@ -222,7 +241,7 @@ inline int csg_intersect_prim_test::HalfCylinderXY()
 
     NP* xy = XY(nd, nx, ny, -ext, ext, -ext, ext, oz, t_min, d );
 
-    std::cout << "csg_intersect_prim_test::HalfCylinderXY xy " << ( xy ? xy->sstr() : "-" ) << "\n" ;
+    std::cout << "csg_intersect_tree_test::HalfCylinderXY xy " << ( xy ? xy->sstr() : "-" ) << "\n" ;
 
     NPFold* f = new NPFold ;
     f->add("xy", xy);
@@ -233,7 +252,7 @@ inline int csg_intersect_prim_test::HalfCylinderXY()
 
 int main()
 {
-    return csg_intersect_prim_test::Main() ;
+    return csg_intersect_tree_test::Main() ;
 }
 
 

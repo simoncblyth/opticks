@@ -458,6 +458,7 @@ struct sparm ;
 
 struct CSGNode_traits
 {
+    using NodeType = CSGNode;
     using NodePtr = const CSGNode* ;
 
     NODE_METHOD static void GetParm(NodePtr node, quad& q0, quad& q1, const sparm* /*parm*/)

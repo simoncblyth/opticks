@@ -131,12 +131,12 @@ float distance_leaf_alt(
 {
     const unsigned typecode = node->typecode() ;
     const bool complement = node->is_complement();
-    const qat4* q = Traits::getItra(node, itra );
+    const qat4* q = Traits::GetItra(node, itra );
 
     float3 local_position  = q ? q->right_multiply(global_position,  1.f) : global_position ;
 
     quad q0, q1 ;
-    Traits::getParm(node, q0, q1, parm );
+    Traits::GetParm(node, q0, q1, parm );
 
     float distance = 0.f ;
 
