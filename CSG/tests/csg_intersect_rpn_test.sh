@@ -36,8 +36,12 @@ if [ ! -f "$TREEFOLD/nds.npy" ]; then
     exit 1
 fi
 
+#lvid=270  # uni1  -- no isect : listnode issue ?
+#lvid=271  # uni_acrylic1
+#lvid=272  # solidXJanchor
+lvid=274   #
 
-export LVID=0
+export LVID=${LVID:-$lvid}
 
 TMP=${TMP:-/tmp/$USER/opticks}
 export FOLD=$TMP/$name

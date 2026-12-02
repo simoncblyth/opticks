@@ -899,7 +899,7 @@ TREE_FUNC
 void intersect_tree_alt<srpn_traits>(
     bool& valid_isect,
     float4& isect,
-    const typename srpn_traits::NodePtr node,
+    const typename srpn_traits::NodePtr root,
     const float4* plan0,
     const qat4* itra0,
     const sparm* parm,
@@ -908,7 +908,7 @@ void intersect_tree_alt<srpn_traits>(
     const float3& ray_direction,
     bool dumpxyz )
 {
-    const int numNode=node->subNum() ;   // SO THIS SHOULD NO LONGER EVER BE 1
+    const int numNode=root->subNum() ;   // SO THIS SHOULD NO LONGER EVER BE 1
     float propagate_epsilon = 0.0001f ;  // ?
 
     csg_span tr ;  // formerly tranche
@@ -928,7 +928,7 @@ void intersect_tree_alt<srpn_traits>(
         int nodeIdx = beginIdx ;
         while( nodeIdx < endIdx )
         {
-            const typename srpn_traits::NodePtr nd = node + nodeIdx  ;   // nodeIdx is offset from root in RPN
+            const typename srpn_traits::NodePtr nd = root + nodeIdx  ;   // nodeIdx is offset from root in RPN
             OpticksCSG_t typecode = (OpticksCSG_t)nd->typecode() ;
 
 #ifdef DEBUG
@@ -941,7 +941,7 @@ void intersect_tree_alt<srpn_traits>(
             {
                 float4 nd_isect = make_float4(0.f, 0.f, 0.f, 0.f) ;
                 bool nd_valid_isect(false);
-                intersect_node_alt<srpn_traits>( nd_valid_isect, nd_isect, nd, node, plan0, itra0, parm, tmin, ray_origin, ray_direction, dumpxyz );
+                intersect_node_alt<srpn_traits>( nd_valid_isect, nd_isect, nd, root, plan0, itra0, parm, tmin, ray_origin, ray_direction, dumpxyz );
                 csg_isect_push(csg, nd_isect, SIDE_UNDEF );
             }
             else

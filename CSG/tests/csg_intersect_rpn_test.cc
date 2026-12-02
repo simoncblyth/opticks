@@ -19,6 +19,7 @@ TODO:
 #include "sstr.h"
 #include "stree.h"
 #include "sn.h"
+#include "sprim.h"
 #include "s_RPN.h"
 
 #include "sparm.h"
@@ -26,16 +27,20 @@ TODO:
 #include "csg_intersect_node_alt.h"
 #include "csg_intersect_tree_alt.h"
 
+#include "sbbox_rays.h"
+
 
 struct csg_intersect_rpn_test
 {
     const stree* st ;
     s_RPN*      rpn ;
+    std::vector<sprim> prim ;
 
     csg_intersect_rpn_test();
 
     void add_lvid(int lvid);
-    void intersect();
+    void intersect_one(int primIdx);
+    void intersect(int primIdx);
 };
 
 
@@ -80,13 +85,21 @@ inline void csg_intersect_rpn_test::add_lvid(int lvid)
     int nn = nds.size();
 
     std::cout
-         << "csg_intersect_rpn_test::add_lvid"
-         << " lvid " << std::setw(3) << lvid
-         << " soname [" << soname << "]"
-         << " ns " << ns << "(total structural nodes, aka volumes)"
-         << " nn " << nn << "(total constituent csg nodes)"
-         << "\n"
-         ;
+        << "csg_intersect_rpn_test::add_lvid"
+        << " lvid " << std::setw(3) << lvid
+        << " soname [" << soname << "]"
+        << " ns " << ns << "(total structural nodes, aka volumes)"
+        << " nn " << nn << "(total constituent csg nodes)"
+        << "\n"
+        ;
+
+    std::ostream* out = nullptr ;
+
+    sprim pr = {};
+    pr.lvid = lvid ;
+    pr.numNode = nn ;
+    pr.nodeOffset = rpn->node.size();
+
 
     for(int i=0 ; i < nn ; i++)
     {
@@ -106,27 +119,38 @@ inline void csg_intersect_rpn_test::add_lvid(int lvid)
         const double* v_data = tv ? glm::value_ptr(tv->v) : nullptr ;
 
         rpn->add_node( nd, v_data );
+
+        if(aabb && !nd->is_complement_primitive()) s_bb::IncludeAABB( pr.bbox.data(), aabb, out );
+
     }
     std::cout << rpn->desc() << "\n" ;
+    std::cout << pr.desc() << "\n" ;
+    prim.push_back(pr);
 }
 
 
-inline void csg_intersect_rpn_test::intersect()
+inline void csg_intersect_rpn_test::intersect_one(int primIdx)
 {
-    bool valid_isect = false ;
-    float4 isect = make_float4( 0.f, 0.f, 0.f, 0.f);
+    const sprim& pr = prim[primIdx];
 
-    srpn*    node = rpn->node.data();
-    float4*  plan = rpn->plan.data();
-    qat4*    itra = rpn->itra.data();
-    sparm*   parm = rpn->parm.data();
+    srpn*    node0 = rpn->node.data();
+    srpn*    root = node0 + pr.nodeOffset + pr.numNode - 1 ;
+    // in RPN serialization root node is last, unlike CBT where root is first
+    // HMM: s_RPN should collect sprim perhaps ?
+
+    float4*  plan0 = rpn->plan.data();
+    qat4*    itra0 = rpn->itra.data();
+    sparm*   parm0 = rpn->parm.data();
+    bool dumpxyz = false ;
+
 
     float t_min = 0.f ;
     float3 ray_origin    = make_float3(0.f, 0.f, 0.f);
     float3 ray_direction = make_float3(0.f, 0.f, 1.f);
-    bool dumpxyz = false ;
+    bool valid_isect = false ;
+    float4 isect = make_float4( 0.f, 0.f, 0.f, 0.f);
 
-    intersect_tree_alt<srpn_traits>(valid_isect, isect, node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+    intersect_tree_alt<srpn_traits>(valid_isect, isect, root, plan0, itra0, parm0, t_min, ray_origin, ray_direction, dumpxyz ) ;
 
     std::cout
         << " isect " << ( valid_isect ? "Y" : "N" )
@@ -140,13 +164,67 @@ inline void csg_intersect_rpn_test::intersect()
         ;
 }
 
+inline void csg_intersect_rpn_test::intersect(int primIdx)
+{
+    const sprim& pr = prim[primIdx];
+
+    int NUM = ssys::getenvint("NUM", 1'000'000 );
+
+    sbbox_rays bbr ;
+    bbr.add_fibonacci_lattice( pr.bbox,  NUM );
+
+    srpn*    node0 = rpn->node.data();
+    srpn*    root = node0 + pr.nodeOffset + pr.numNode - 1 ;
+    // in RPN serialization root node is last, unlike CBT where root is first
+    // HMM: s_RPN should collect sprim perhaps ?
+
+    float4*  plan0 = rpn->plan.data();
+    qat4*    itra0 = rpn->itra.data();
+    sparm*   parm0 = rpn->parm.data();
+
+    bool dumpxyz = false ;
+
+    for(size_t i=0 ; i < bbr.rays.size() ; i++)
+    {
+
+        // see sevent::add_simtrace for simtrace layout
+
+        quad4& p = bbr.rays[i];
+        float3* ray_origin = p.v2() ;
+        float3* ray_direction = p.v3() ;
+        float t_min = p.q1.f.w ;
+
+        float4& isect = p.q0.f ;
+
+        bool valid_isect = false ;
+        intersect_tree_alt<srpn_traits>(valid_isect, isect, root, plan0, itra0, parm0, t_min, *ray_origin, *ray_direction, dumpxyz ) ;
+
+        if( valid_isect )
+        {
+            bbr.isect_count += 1 ;
+
+            float t = p.q0.f.w ;
+            float3 ipos = (*ray_origin) + t*(*ray_direction) ;
+            p.q1.f.x = ipos.x ;
+            p.q1.f.y = ipos.y ;
+            p.q1.f.z = ipos.z ;
+        }
+    }
+
+    std::cout << bbr.desc() << "\n" ;
+    bbr.save("$FOLD");
+}
+
+
 int main()
 {
     int LVID = ssys::getenvint("LVID", 0);
 
     csg_intersect_rpn_test t ;
     t.add_lvid(LVID);
-    t.intersect();
+
+    //t.intersect_one(0);
+    t.intersect(0);
 
     return 0 ;
 }

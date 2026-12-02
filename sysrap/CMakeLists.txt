@@ -302,6 +302,10 @@ set(HEADERS
     s_pool.h
     s_csg.h
     sn.h
+
+    sprim.h
+    sbbox_rays.h
+
     s_pa.h
     s_bb.h
     s_tv.h
