@@ -186,7 +186,6 @@ inline void csg_intersect_rpn_test::intersect(int primIdx)
 
     for(size_t i=0 ; i < bbr.rays.size() ; i++)
     {
-
         // see sevent::add_simtrace for simtrace layout
 
         quad4& p = bbr.rays[i];
@@ -195,10 +194,7 @@ inline void csg_intersect_rpn_test::intersect(int primIdx)
         float t_min = p.q1.f.w ;
 
         float4& isect = p.q0.f ;
-
-        bool valid_isect = false ;
-        intersect_tree_alt<srpn_traits>(valid_isect, isect, root, plan0, itra0, parm0, t_min, *ray_origin, *ray_direction, dumpxyz ) ;
-
+        bool valid_isect = intersect_prim_alt<srpn_traits>(isect, root, plan0, itra0, parm0, t_min, *ray_origin, *ray_direction, dumpxyz ) ;
         if( valid_isect )
         {
             bbr.isect_count += 1 ;

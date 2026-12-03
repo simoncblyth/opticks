@@ -36,10 +36,10 @@ if [ ! -f "$TREEFOLD/nds.npy" ]; then
     exit 1
 fi
 
-#lvid=270  # uni1  -- no isect : listnode issue ?
+lvid=270  # uni1  -- initial no isect fixed by listnode special handling for node increment
 #lvid=271  # uni_acrylic1
 #lvid=272  # solidXJanchor
-lvid=274   #
+#lvid=274   #
 
 export LVID=${LVID:-$lvid}
 

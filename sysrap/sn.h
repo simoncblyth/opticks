@@ -2028,6 +2028,10 @@ Like postorder for non-listnode with children preceeding parents
 but with special handling for listnodes such that
 the listnode preceeds the primitives that it references.
 
+HMM : SUSPECT THIS SPECIAL CASE CAUSING PROBLEMS - CONSIDER AN
+RPN BUFFER CONTAINING A SINGLE LISTNODE WITH ITS PRIM - CSG RPN INTERSECT
+ALGORITHM ASSUME THE LAST NODE IS "ROOT"
+
 **/
 
 inline void sn::postfixorder_r(std::vector<const sn*>& order, int d ) const

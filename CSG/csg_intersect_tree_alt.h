@@ -891,6 +891,15 @@ CBT serialization uses level order::
      A
      B
 
+
+The edgecase of a bare listnode that is not within
+a tree is problematic as in that case the last node is not
+root as it normally is in RPN tree serialization - rather the
+intersect algorithm must in that case start from the front.
+
+Could special case this with a rootOffset OR I could just
+assert that bare listnode are not allowed.
+
 **/
 
 
@@ -936,6 +945,8 @@ void intersect_tree_alt<srpn_traits>(
             assert( typecode > CSG_ZERO ); // NO BLANKS IN RPN
 #endif
             bool node_or_leaf = typecode >= CSG_NODE ;
+            int listprim = typecode >= CSG_NODE && typecode < CSG_LEAF ? nd->listprim() : 0 ;
+            // listnode must increment past its prim
 
             if(node_or_leaf)
             {
@@ -1072,10 +1083,10 @@ void intersect_tree_alt<srpn_traits>(
                 {
                      break ;
                 }
-            }                 // "primitive" or "operation"
-            nodeIdx += 1 ;    // RPN serialization is inherently in postorder - so just increment
-        }                     // node traversal
-    }                         // subtree tranches
+            }                             // "primitive" or "operation"
+            nodeIdx += 1 + listprim ;     // RPN serialization is inherently in postorder - so just increment
+        }                                 // node traversal
+    }                                     // subtree tranches
 
 
     if(csg.curr == 0)
@@ -1095,38 +1106,6 @@ void intersect_tree_alt<srpn_traits>(
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /**
 intersect_prim_alt
 -------------------
@@ -1138,7 +1117,7 @@ template <typename Traits>
 TREE_FUNC
 bool intersect_prim_alt(
     float4& isect,
-    const typename Traits::NodePtr node,
+    const typename Traits::NodePtr root,
     const float4* plan,
     const qat4* itra,
     const sparm* parm,
@@ -1147,7 +1126,7 @@ bool intersect_prim_alt(
     const float3& ray_direction,
     bool dumpxyz )
 {
-    const unsigned typecode = node->typecode() ;
+    const unsigned typecode = root->typecode() ;
 #ifdef DEBUG
     printf("//intersect_prim_alt typecode %u1 name %s \n", typecode, CSG::Name(typecode) );
 #endif
@@ -1159,25 +1138,25 @@ bool intersect_prim_alt(
     bool valid_isect = false ;
     if( typecode >= CSG_LEAF )
     {
-        intersect_leaf_alt<Traits>( valid_isect,  isect, node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_leaf_alt<Traits>( valid_isect,  isect, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
     else if( typecode < CSG_NODE )
     {
-        intersect_tree_alt<Traits>( valid_isect,  isect, node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_tree_alt<Traits>( valid_isect,  isect, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
 #ifdef WITH_CONTIGUOUS
     else if( typecode == CSG_CONTIGUOUS )
     {
-        intersect_node_contiguous_alt<Traits>( valid_isect, isect, node, node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_node_contiguous_alt<Traits>( valid_isect, isect, root, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
 #endif
     else if( typecode == CSG_DISCONTIGUOUS )
     {
-        intersect_node_discontiguous_alt<Traits>( valid_isect, isect, node, node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_node_discontiguous_alt<Traits>( valid_isect, isect, root, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
     else if( typecode == CSG_OVERLAP )
     {
-        intersect_node_overlap_alt<Traits>(       valid_isect, isect, node, node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_node_overlap_alt<Traits>(       valid_isect, isect, root, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
     return valid_isect ;
 }
