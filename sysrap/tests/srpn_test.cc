@@ -30,20 +30,23 @@ int srpn_test::init()
     assert( tape[0].typecode() == CSG_UNION );
     assert( tape[0].leftspan() == 0x7ffu );
     assert( tape[0].rightspan() == 0x7ffu );
+    assert( tape[0].is_opernode() );
 
     tape[1].set_listnode(CSG_DISCONTIGUOUS, 0x3ffu );
     assert( tape[1].typecode() == CSG_DISCONTIGUOUS );
     assert( tape[1].listprim() == 0x3ffu );
+    assert( tape[1].is_listnode() );
 
-    tape[2].set_primnode(CSG_SPHERE, true, true, 0xffffu );
+    tape[2].set_leafnode(CSG_SPHERE, true, true, 0xffffu );
     assert( tape[2].typecode() == CSG_SPHERE );
     assert( tape[2].is_complement() == true );
     assert( tape[2].is_identity_transform() == true );
     assert( tape[2].index() == 0xffffu );
+    assert( tape[2].is_leafnode() );
 
-    tape[3].set_primnode(0x7fu, true, true, 0xffffu );
+    tape[3].set_leafnode(0x7fu, true, true, 0xffffu );
     assert( tape[3].typecode() == 0x7fu );
-
+    assert( tape[3].is_leafnode() );
 
     for(size_t i=0 ; i < tape.size() ; i++ ) std::cout << tape[i].desc() << "\n" ;
     return 0 ;
@@ -74,12 +77,12 @@ s_RPN* srpn_test::populate()
     {
         sparm pa( 100.f, 0.f, 0.f, 0.f, 0.f, 0.f ) ;
         qat4  it( 0.f, 0.f, 100.f );
-        rpn->add_primnode( CSG_SPHERE, false, it.is_identity(), pa, it, lvid );
+        rpn->add_leafnode( CSG_SPHERE, false, it.is_identity(), pa, it, lvid );
     }
     {
         sparm pa( 100.f, 0.f, 0.f, 0.f, 0.f, 0.f ) ;
         qat4  it( 0.f, 0.f, 50.f );
-        rpn->add_primnode( CSG_SPHERE, false, it.is_identity(), pa, it, lvid );
+        rpn->add_leafnode( CSG_SPHERE, false, it.is_identity(), pa, it, lvid );
     }
     {
         rpn->add_opernode( CSG_UNION, 1, 1, lvid );

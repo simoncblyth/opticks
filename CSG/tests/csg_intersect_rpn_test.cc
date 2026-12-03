@@ -134,7 +134,9 @@ inline void csg_intersect_rpn_test::intersect_one(int primIdx)
     const sprim& pr = prim[primIdx];
 
     srpn*    node0 = rpn->node.data();
-    srpn*    root = node0 + pr.nodeOffset + pr.numNode - 1 ;
+    srpn*    first = node0 + pr.nodeOffset ;
+    srpn*    last  = first + pr.numNode - 1 ;
+
     // in RPN serialization root node is last, unlike CBT where root is first
     // HMM: s_RPN should collect sprim perhaps ?
 
@@ -150,7 +152,7 @@ inline void csg_intersect_rpn_test::intersect_one(int primIdx)
     bool valid_isect = false ;
     float4 isect = make_float4( 0.f, 0.f, 0.f, 0.f);
 
-    intersect_tree_alt<srpn_traits>(valid_isect, isect, root, plan0, itra0, parm0, t_min, ray_origin, ray_direction, dumpxyz ) ;
+    intersect_tree_alt<srpn_traits>(valid_isect, isect, first, last, plan0, itra0, parm0, t_min, ray_origin, ray_direction, dumpxyz ) ;
 
     std::cout
         << " isect " << ( valid_isect ? "Y" : "N" )
@@ -174,7 +176,9 @@ inline void csg_intersect_rpn_test::intersect(int primIdx)
     bbr.add_fibonacci_lattice( pr.bbox,  NUM );
 
     srpn*    node0 = rpn->node.data();
-    srpn*    root = node0 + pr.nodeOffset + pr.numNode - 1 ;
+    srpn*    first = node0 + pr.nodeOffset ;
+    srpn*    last  = first + pr.numNode - 1 ;
+
     // in RPN serialization root node is last, unlike CBT where root is first
     // HMM: s_RPN should collect sprim perhaps ?
 
@@ -194,7 +198,8 @@ inline void csg_intersect_rpn_test::intersect(int primIdx)
         float t_min = p.q1.f.w ;
 
         float4& isect = p.q0.f ;
-        bool valid_isect = intersect_prim_alt<srpn_traits>(isect, root, plan0, itra0, parm0, t_min, *ray_origin, *ray_direction, dumpxyz ) ;
+        bool valid_isect = false ;
+        intersect_prim_alt<srpn_traits>(valid_isect, isect, first, last, plan0, itra0, parm0, t_min, *ray_origin, *ray_direction, dumpxyz ) ;
         if( valid_isect )
         {
             bbr.isect_count += 1 ;

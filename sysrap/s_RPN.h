@@ -51,6 +51,17 @@ struct srpn_traits
 {
     using NodeType = srpn ;
     using NodePtr = const srpn* ;
+    static constexpr bool RPN = true ;
+
+    SRPN_METHOD static int GetNumNode(const NodePtr first, const NodePtr last)
+    {
+        return static_cast<int>(last - first) + 1 ;
+    }
+
+    SRPN_METHOD static NodePtr GetRoot(const NodePtr first, const NodePtr last)
+    {
+        return first->is_listnode() ? first : last ;
+    }
 
     SRPN_METHOD static void GetParm(NodePtr node, quad& q0, quad& q1, const sparm* parm)
     {
@@ -108,7 +119,7 @@ struct s_RPN
     bool is_empty() const ;
     void add_opernode( unsigned typecode, unsigned leftspan, unsigned rightspan, int lvid );
     void add_listnode( unsigned typecode, unsigned num_listprim, int lvid );
-    void add_primnode( unsigned typecode, bool complement, bool identity, sparm pa, qat4 tr, int lvid );
+    void add_leafnode( unsigned typecode, bool complement, bool identity, sparm pa, qat4 tr, int lvid );
 
     NPFold* serialize() const ;
     void import_(const NPFold* fold);
@@ -145,7 +156,8 @@ inline void s_RPN::add_node(const sn* nd, const double* v_data  )
     {
         sparm pa(nd->getPA_data());
         qat4  it(v_data) ;
-        add_primnode( nd->typecode, nd->is_complement() , it.is_identity(), pa, it, nd->lvid );
+
+        add_leafnode( nd->typecode, nd->is_complement() , it.is_identity(), pa, it, nd->lvid );
     }
 }
 
@@ -171,7 +183,7 @@ inline void s_RPN::add_listnode( unsigned typecode, unsigned num_listprim, int _
     lvid.push_back(_lvid);
 }
 
-inline void s_RPN::add_primnode( unsigned typecode, bool complement, bool identity, sparm pa, qat4 it, int _lvid )
+inline void s_RPN::add_leafnode( unsigned typecode, bool complement, bool identity, sparm pa, qat4 it, int _lvid )
 {
     assert( parm.size() == itra.size() );
     unsigned index = parm.size();
@@ -179,7 +191,7 @@ inline void s_RPN::add_primnode( unsigned typecode, bool complement, bool identi
     itra.push_back(it);
 
     srpn nd = {} ;
-    nd.set_primnode( typecode, complement, identity, index );
+    nd.set_leafnode( typecode, complement, identity, index );
     node.push_back(nd);
     lvid.push_back(_lvid);
 }

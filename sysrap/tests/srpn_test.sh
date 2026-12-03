@@ -16,7 +16,8 @@ tmp=/tmp/$USER/opticks
 TMP=${TMP:-$tmp}
 
 #test=oper
-test=save
+#test=save
+test=ALL
 
 export TEST=${TEST:-$test}
 

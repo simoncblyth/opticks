@@ -460,6 +460,17 @@ struct CSGNode_traits
 {
     using NodeType = CSGNode;
     using NodePtr = const CSGNode* ;
+    static constexpr bool RPN = false;
+
+    NODE_METHOD static int GetNumNode(const NodePtr first, const NodePtr last)
+    {
+        return static_cast<int>(last - first) + 1 ;
+    }
+
+    NODE_METHOD static NodePtr GetRoot(const NodePtr first, const NodePtr /*last*/)
+    {
+        return first ;
+    }
 
     NODE_METHOD static void GetParm(NodePtr node, quad& q0, quad& q1, const sparm* /*parm*/)
     {

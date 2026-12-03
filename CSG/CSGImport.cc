@@ -443,7 +443,7 @@ CSGPrim* CSGImport::importPrim(int primIdx, const snode& node )
     if(CSG::IsCompound(root->typecode()) && !CSG::IsList(root->typecode()))
     {
         assert( bn > 0 );
-        root->setSubNum( bn );
+        root->setSubNum( bn );    // crucially this is the count of complete binary tree nodes - including zeros (but not any sub prim)
         root->setSubOffset( 0 );
     }
 

@@ -309,7 +309,8 @@ TREE_FUNC
 void intersect_tree_alt(
     bool& valid_isect,
     float4& isect,
-    const typename Traits::NodePtr node,
+    const typename Traits::NodePtr first,
+    const typename Traits::NodePtr last,
     const float4* plan0,
     const qat4* itra0,
     const sparm* parm,
@@ -449,7 +450,8 @@ TREE_FUNC
 void intersect_tree_alt<CSGNode_traits>(
     bool& valid_isect,
     float4& isect,
-    const typename CSGNode_traits::NodePtr node,
+    const typename CSGNode_traits::NodePtr first,
+    const typename CSGNode_traits::NodePtr last,
     const float4* plan0,
     const qat4* itra0,
     const sparm* parm,
@@ -458,7 +460,10 @@ void intersect_tree_alt<CSGNode_traits>(
     const float3& ray_direction,
     bool dumpxyz )
 {
-    const int numNode=node->subNum() ;   // SO THIS SHOULD NO LONGER EVER BE 1
+    const typename CSGNode_traits::NodePtr root = CSGNode_traits::GetRoot(first, last); // CBT: always first
+    const int numNode=root->subNum() ;   // SO THIS SHOULD NO LONGER EVER BE 1
+    // crucially subNum on the root node is the count of complete binary tree nodes including zeros, but not any sub prim
+
     unsigned height = TREE_HEIGHT(numNode) ; // 1->0, 3->1, 7->2, 15->3, 31->4
     float propagate_epsilon = 0.0001f ;  // ?
     int ierr = 0 ;
@@ -516,7 +521,7 @@ void intersect_tree_alt<CSGNode_traits>(
             unsigned depth = TREE_DEPTH(nodeIdx) ;
             unsigned elevation = height - depth ;
 
-            const CSGNode* nd = node + nodeIdx - 1 ;   // nodeIdx is 1-based level order index
+            const CSGNode* nd = root + nodeIdx - 1 ;   // nodeIdx is 1-based level order index
             OpticksCSG_t typecode = (OpticksCSG_t)nd->typecode() ;
 #ifdef DEBUG
             printf("//intersect_tree  nodeIdx %d CSG::Name %10s depth %d elevation %d \n", nodeIdx, CSG::Name(typecode), depth, elevation );
@@ -540,7 +545,7 @@ void intersect_tree_alt<CSGNode_traits>(
                 float4 nd_isect = make_float4(0.f, 0.f, 0.f, 0.f) ;
 
                 bool nd_valid_isect(false);
-                intersect_node_alt<CSGNode_traits>( nd_valid_isect, nd_isect, nd, node, plan0, itra0, parm, tmin, ray_origin, ray_direction, dumpxyz );
+                intersect_node_alt<CSGNode_traits>( nd_valid_isect, nd_isect, nd, root, plan0, itra0, parm, tmin, ray_origin, ray_direction, dumpxyz );
                 // funny that hit or miss does not seem to be used here : presumably relying on the t value
 
 #ifdef DEBUG_PIDXYZ
@@ -877,38 +882,44 @@ For example consider a simple union of two prim U[A,B]::
            10   11
 
 
-RPN serialization slot offsets from root node with numNode=3 are::
+RPN serialization 0-based node offsets from first (not root) node::
 
-                   -numNode + 0 = -3   [one before first node]
-     A    -2       -numNode + 1 = -2   [first node, "leftmost" is CBT]
-     B    -1       -numNode + 2 = -1
-     U     0       -numNode + 3 =  0   [root node]
-                                   1   [one beyond root]
+    A     0                       [first]
+    B     1
+    U     2     numNode - 1       [last, root]
+                numNode           [one beyond root]
 
-CBT serialization uses level order::
+Contrast with CBT serialization that uses level order::
 
-     U
-     A
-     B
+    U                             [first, root]
+    A
+    B                             [last]
 
 
 The edgecase of a bare listnode that is not within
-a tree is problematic as in that case the last node is not
-root as it normally is in RPN tree serialization - rather the
-intersect algorithm must in that case start from the front.
+a tree is exceptional in that the last node is not
+root in that situation as it normally is in RPN tree serialization.
+Rather the intersect algorithm must in that case start from the front.
 
-Could special case this with a rootOffset OR I could just
-assert that bare listnode are not allowed.
+This motivated adoption of node addressing from the first
+and having first, last node args for generality between CBT and RPN
+serialization.
+
+An advantage of the rearrangement is that do not need
+to access the root node to get the number of nodes -
+as that is given directly from (last-first+1).
+So can progress sequentially thru the buffer from
+first to last (modulo Kensler looping).
 
 **/
-
 
 template <>
 TREE_FUNC
 void intersect_tree_alt<srpn_traits>(
     bool& valid_isect,
     float4& isect,
-    const typename srpn_traits::NodePtr root,
+    const typename srpn_traits::NodePtr first,
+    const typename srpn_traits::NodePtr last,
     const float4* plan0,
     const qat4* itra0,
     const sparm* parm,
@@ -917,16 +928,15 @@ void intersect_tree_alt<srpn_traits>(
     const float3& ray_direction,
     bool dumpxyz )
 {
-    const int numNode=root->subNum() ;   // SO THIS SHOULD NO LONGER EVER BE 1
-    float propagate_epsilon = 0.0001f ;  // ?
+    const int numNode = srpn_traits::GetNumNode(first, last);
+    float propagate_epsilon = 0.0001f ;
 
     csg_span tr ;  // formerly tranche
     tr.curr = -1 ;
-    csg_span_push( tr, -numNode + 1, 1 , t_min );   // fullTree
+    csg_span_push( tr, 0, numNode , t_min );   // fullTree - offsets from first
 
     csg_isect csg ;
     csg.curr = -1 ;
-
 
     while (tr.curr > -1)
     {
@@ -937,7 +947,7 @@ void intersect_tree_alt<srpn_traits>(
         int nodeIdx = beginIdx ;
         while( nodeIdx < endIdx )
         {
-            const typename srpn_traits::NodePtr nd = root + nodeIdx  ;   // nodeIdx is offset from root in RPN
+            const typename srpn_traits::NodePtr nd = first + nodeIdx  ;
             OpticksCSG_t typecode = (OpticksCSG_t)nd->typecode() ;
 
 #ifdef DEBUG
@@ -952,7 +962,7 @@ void intersect_tree_alt<srpn_traits>(
             {
                 float4 nd_isect = make_float4(0.f, 0.f, 0.f, 0.f) ;
                 bool nd_valid_isect(false);
-                intersect_node_alt<srpn_traits>( nd_valid_isect, nd_isect, nd, root, plan0, itra0, parm, tmin, ray_origin, ray_direction, dumpxyz );
+                intersect_node_alt<srpn_traits>( nd_valid_isect, nd_isect, nd, nullptr, plan0, itra0, parm, tmin, ray_origin, ray_direction, dumpxyz );
                 csg_isect_push(csg, nd_isect, SIDE_UNDEF );
             }
             else
@@ -1061,18 +1071,22 @@ void intersect_tree_alt<srpn_traits>(
 
                     float tminAdvanced = fabsf(csg.data[loopside_stack_ptr].w) + propagate_epsilon ;
 
+                    // pop both and put keepside back
                     csg_isect_pop0_pair(csg);
                     csg_isect_push(csg, keepisect, keepside );
 
-                    // looping is effectively backtracking, pop both and put keepside back
-
-                    unsigned leftspan = nd->leftspan();
-                    unsigned rightspan = nd->rightspan();
+                    int leftspan = nd->leftspan();
+                    int rightspan = nd->rightspan();
 
                     int loopStart = loopLeft ? nodeIdx - rightspan - leftspan : nodeIdx - rightspan  ;
                     int loopEnd   = loopLeft ? nodeIdx - rightspan            : nodeIdx              ;
+#ifdef DEBUG
+                    assert( loopStart > 0 && loopEnd < numNode );
+#endif
 
-                    // span to proceed with after looping (should that be nodeIdx+1 ?)
+                    // after looping need to repeat this nodeIdx operator combination
+                    // with one side updated - hence must start from nodeIdx after looping
+                    // (not nodeIdx+1 which would skip the operator re-combination)
                     csg_span_push( tr, nodeIdx,   endIdx,  tmin );
                     csg_span_push( tr, loopStart, loopEnd, tminAdvanced );
 
@@ -1115,9 +1129,11 @@ intersect_prim_alt
 
 template <typename Traits>
 TREE_FUNC
-bool intersect_prim_alt(
+void intersect_prim_alt(
+    bool& valid_isect,
     float4& isect,
-    const typename Traits::NodePtr root,
+    const typename Traits::NodePtr first,
+    const typename Traits::NodePtr last,
     const float4* plan,
     const qat4* itra,
     const sparm* parm,
@@ -1126,6 +1142,8 @@ bool intersect_prim_alt(
     const float3& ray_direction,
     bool dumpxyz )
 {
+    const int numNode = static_cast<int>(last - first) + 1 ;
+    const typename Traits::NodePtr root = Traits::GetRoot(first, last ); // CBT: always first, RPN: mostly last, first for bare listnode
     const unsigned typecode = root->typecode() ;
 #ifdef DEBUG
     printf("//intersect_prim_alt typecode %u1 name %s \n", typecode, CSG::Name(typecode) );
@@ -1134,31 +1152,28 @@ bool intersect_prim_alt(
     //if(dumpxyz) printf("//intersect_prim_alt typecode %u \n", typecode  );
 #endif
 
-
-    bool valid_isect = false ;
-    if( typecode >= CSG_LEAF )
+    if( numNode == 1 )
     {
         intersect_leaf_alt<Traits>( valid_isect,  isect, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
     else if( typecode < CSG_NODE )
     {
-        intersect_tree_alt<Traits>( valid_isect,  isect, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_tree_alt<Traits>( valid_isect,  isect, first, last, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
 #ifdef WITH_CONTIGUOUS
     else if( typecode == CSG_CONTIGUOUS )
     {
-        intersect_node_contiguous_alt<Traits>( valid_isect, isect, root, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_node_contiguous_alt<Traits>( valid_isect, isect, first, last, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
 #endif
     else if( typecode == CSG_DISCONTIGUOUS )
     {
-        intersect_node_discontiguous_alt<Traits>( valid_isect, isect, root, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_node_discontiguous_alt<Traits>( valid_isect, isect, first, last, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
     else if( typecode == CSG_OVERLAP )
     {
-        intersect_node_overlap_alt<Traits>(       valid_isect, isect, root, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
+        intersect_node_overlap_alt<Traits>(       valid_isect, isect, first, last, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }
-    return valid_isect ;
 }
 
 

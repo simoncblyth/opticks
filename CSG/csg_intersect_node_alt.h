@@ -69,7 +69,7 @@ float distance_node_list_alt(
     unsigned typecode,
     const float3& pos,
     const typename Traits::NodePtr node,
-    const typename Traits::NodePtr root,
+    const typename Traits::NodePtr root,  // root not needed for RPN
     const float4* plan,
     const qat4* itra,
     const sparm* parm
@@ -81,7 +81,7 @@ float distance_node_list_alt(
     float sd = typecode == CSG_OVERLAP ? -RT_DEFAULT_MAX : RT_DEFAULT_MAX ;
     for(unsigned isub=0 ; isub < num_sub ; isub++)
     {
-         const typename Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub);
+         const typename Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub); // root not used for RPN
 
 #ifdef DEBUG
          printf("//distance_node_list num_sub %d offset_sub %d isub %d sub_node.typecode %d sub_node.typecode.name %s\n", num_sub, offset_sub, isub, sub_node->typecode(), CSG::Name(sub_node->typecode())) ;
@@ -410,7 +410,7 @@ void intersect_node_contiguous_alt(
     bool& valid_isect,
     float4& isect,
     const typename Traits::NodePtr node,
-    const typename Traits::NodePtr root,
+    const typename Traits::NodePtr root,   // root not used for RPN
     const float4* plan,
     const qat4* itra,
     const sparm* parm
@@ -445,7 +445,7 @@ void intersect_node_contiguous_alt(
 
     for(int isub=0 ; isub < num_sub ; isub++)
     {
-        const Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub);
+        const Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub); // root not used for RPN
 
         bool sub_isect_valid = false ;
         intersect_leaf_alt<Traits>( sub_isect_valid, sub_isect, sub_node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz );
