@@ -70,10 +70,10 @@ inline CSGFoundry_CreateFromSim_Intersect_Test::CSGFoundry_CreateFromSim_Interse
     fd_alt(fd ? fd->getAlt() : nullptr),
     LVN(ssys::getenvvar("LVN")),
     NUM(ssys::getenvint("NUM", 1'000'000)),
-    prim(     fd     ?     fd->findPrimWithLVN(LVN) : nullptr ),
-    alt_prim( fd_alt ? fd_alt->findPrimWithLVN(LVN) : nullptr ),
+    prim(     (fd     && LVN) ?     fd->findPrimWithLVN(LVN) : nullptr ),
+    alt_prim( (fd_alt && LVN) ? fd_alt->findPrimWithLVN(LVN) : nullptr ),
     samebb( s_bb::AllClose( prim ? prim->AABB() : nullptr, alt_prim ? alt_prim->AABB() : nullptr, 1e-6f )),
-    bbrays(new sbbox_rays(prim ? prim->AABB() : nullptr, NUM, NJ ))
+    bbrays( prim ? new sbbox_rays(prim->AABB(), NUM, NJ ) : nullptr)
 {
 }
 
@@ -97,6 +97,9 @@ inline std::string CSGFoundry_CreateFromSim_Intersect_Test::desc() const
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect()
 {
+    LOG_IF(fatal, !bbrays) << " LVN envvar is required to pick a CSGPrim " ;
+    if(!bbrays) return ;
+
     intersect_alt_rpn(0);
     intersect_alt_cbt(1);
     intersect_std_cbt(2);
