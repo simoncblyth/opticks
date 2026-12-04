@@ -75,15 +75,15 @@ struct srpn_traits
         return node->is_identity_transform() ? nullptr : itra + node->index() ;     // index is 0-based  - only non-identity transforms are stored
     }
 
-    SRPN_METHOD static  unsigned GetListPrimCount(NodePtr node)
+    SRPN_METHOD static  int GetListPrimCount(NodePtr node)
     {
         return node->listprim();
     }
-    SRPN_METHOD static  unsigned GetListPrimOffset(NodePtr node)
+    SRPN_METHOD static  int GetListPrimOffset(NodePtr node)
     {
-        return 1u ; // with RPN the prim immediately follow the listnode
+        return 1 ; // with RPN the prim immediately follow the listnode
     }
-    SRPN_METHOD static  NodePtr  GetListPrimNode(NodePtr node, NodePtr /*root*/, unsigned offset, unsigned idx )
+    SRPN_METHOD static  NodePtr  GetListPrimNode(NodePtr node, NodePtr /*root*/, int offset, int idx )
     {
         return node + offset + idx ;
     }

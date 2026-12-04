@@ -17,6 +17,7 @@ struct sprim
     int lvid ;
     int numNode ;
     int nodeOffset ;
+    std::string soname ;
 
     std::array<double,6> bbox ;
 
@@ -28,6 +29,7 @@ inline std::string sprim::desc() const
 {
     std::stringstream ss ;
     ss << "[sprim "
+       << " soname:[" << soname << "]"
        << " lvid:" << std::setw(3) << lvid
        << " numNode:" << std::setw(3) << numNode
        << " nodeOffset:" << std::setw(5) << nodeOffset

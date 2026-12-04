@@ -243,6 +243,8 @@ struct CSG_API CSGFoundry : public SFoundry
     void getMeshPrimCopies(  std::vector<CSGPrim>& select_prim, unsigned mesh_idx ) const ;
     void getMeshPrimPointers(std::vector<const CSGPrim*>& select_prim, unsigned mesh_idx ) const ;
     const CSGPrim* getMeshPrim( unsigned midx, unsigned mord ) const ;
+    const CSGPrim* findPrimWithLVN( const char* lvn, unsigned mord=0 ) const ;
+
 
     unsigned getNumMeshPrim(unsigned mesh_idx ) const ;
     std::string descMeshPrim() const ;
@@ -429,7 +431,7 @@ struct CSG_API CSGFoundry : public SFoundry
     std::vector<qat4>      itra ;
     std::vector<qat4>      inst ;
 
-    s_RPN*                 rpn ;
+    s_RPN*                 rpn ;  // node, parm, itra, plan
 
 
     // MEMBERS SET AT UPLOAD

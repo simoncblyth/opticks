@@ -11,6 +11,7 @@ s_bb.h
 #include <string>
 #include <sstream>
 #include <iomanip>
+#include <limits>
 
 #include "s_pool.h"
 
@@ -64,6 +65,9 @@ struct SYSRAP_API s_bb
 
     template<typename T> static std::string Desc( const T* aabb );
     template<typename T> static bool AllZero( const T* aabb );
+    template<typename T> static T    MaxAbsoluteDiff( const T* a, const T* b );
+    template<typename T> static bool AllClose( const T* a, const T* b, T epsilon=1e-6 );
+
     template<typename T> static bool Degenerate( const T* aabb );
 
     template<typename T, int N> static std::string Desc_( const T* v );
@@ -227,6 +231,30 @@ inline bool s_bb::AllZero_( const T* v ) // static
     for(int i=0 ; i < N ; i++) if(std::abs(v[i]) == T(0.)) count += 1 ;
     return count == N ;
 }
+
+template<typename T>
+inline T s_bb::MaxAbsoluteDiff( const T* a, const T* b )
+{
+    if(!a || !b) return std::numeric_limits<T>::max() ;
+
+    T mxdiff = T(0);
+    for(int i=0 ; i < 6 ; i++)
+    {
+        T diff = std::abs(a[i]-b[i]);
+        mxdiff = std::max(mxdiff, diff);
+    }
+    return mxdiff ;
+}
+
+template<typename T>
+inline bool s_bb::AllClose( const T* a, const T* b, T epsilon )
+{
+    return MaxAbsoluteDiff<T>(a,b) < epsilon ;
+}
+
+
+
+
 
 
 

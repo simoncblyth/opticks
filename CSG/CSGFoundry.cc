@@ -2167,6 +2167,41 @@ const CSGPrim* CSGFoundry::getMeshPrim( unsigned midx, unsigned mord ) const
     return pr ;
 }
 
+
+/**
+CSGFoundry::findPrimWithLVN
+-----------------------------
+
+**/
+
+
+const CSGPrim* CSGFoundry::findPrimWithLVN( const char* lvn, unsigned mord ) const
+{
+    if(!lvn) return nullptr ;
+    bool startswith = false ;
+    int lvid = getMeshIndexWithName(lvn,startswith);
+    LOG_IF(fatal, lvid < 0 ) << "failed to find lvid for name[" << ( lvn ? lvn : "-" ) << "]" ;
+    if(lvid < 0) return nullptr ;
+
+    unsigned midx = lvid ;
+    const CSGPrim* prim = getMeshPrim(midx, mord );
+    LOG(info)
+        << "lvn[" << ( lvn ? lvn : "-" ) << "] "
+        << "lvid:" << lvid << " "
+        << "prim:[" << ( prim ? prim->desc() : "-" ) << "]"
+        << "\n"
+        ;
+
+    return prim ;
+}
+
+
+
+
+
+
+
+
 /**
 CSGFoundry::getNumMeshPrim
 -----------------------------
@@ -2181,6 +2216,13 @@ unsigned CSGFoundry::getNumMeshPrim(unsigned mesh_idx ) const
 {
     return CSGPrim::count_prim_mesh(prim, mesh_idx);
 }
+
+
+
+
+
+
+
 
 
 /**

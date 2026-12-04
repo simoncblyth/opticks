@@ -8,6 +8,7 @@ import os, logging
 import numpy as np
 import pyvista as pv
 
+from pathlib import Path
 from opticks.ana.fold import Fold, IsRemoteSession
 MODE = int(os.environ.get("MODE","3"))
 
@@ -16,15 +17,18 @@ log = logging.getLogger(__name__)
 
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
-    f = Fold.Load(symbol="f")
+    f = Fold.Load("$FOLD/$LVN", symbol="f")
+    base = Path(f.base)
+
     print(repr(f))
 
     a = f.simtrace
-
-    nrm = a[:,0,:3]
-    pos = a[:,1,:3]
-    ori = a[:,2,:3]
-    mom = a[:,3,:3]
+    j = 0
+    nrm = a[:,j,0,:3]
+    pos = a[:,j,1,:3]
+    ori = a[:,j,2,:3]
+    mom = a[:,j,3,:3]
+    topline = f"csg_intersect_rpn_test.py {base.name} j:{j}"
 
 
     hit = np.any(pos != 0, axis=1)
@@ -34,9 +38,7 @@ if __name__ == '__main__':
     if len(hpos) > 0 and not "NOPLOT" in os.environ:
 
         cx, cy, cz = hpos.mean(axis=0)
-
         #slab = hpos[np.abs(hpos[:, 2] - cz) < 0.5]
-
 
         cloud = pv.PolyData(hpos)
         # Store a scalar array for coloring (e.g. z height or radial distance from center)
@@ -44,9 +46,16 @@ if __name__ == '__main__':
         cloud["r"] = np.linalg.norm(hpos - hpos.mean(axis=0), axis=1)
 
         # Cut away everything with x > center_x to expose the interior
-        cut_cloud = cloud.clip(normal=(1.0, 0.0, 0.0), origin=(cx, cy, cz), invert=False)
+
+        if "CLIP" in os.environ:
+            use_cloud = cloud.clip(normal=(1.0, 0.0, 0.0), origin=(cx, cy, cz), invert=False)
+        else:
+            use_cloud = cloud
+        pass
+
 
         pl = pv.Plotter()
+        pl.add_text(topline, position="upper_left")
         #pl.enable_eye_dome_lighting()
 
         interactive = "INTERACTIVE" in os.environ
@@ -74,7 +83,7 @@ if __name__ == '__main__':
 
         else:
             pl.add_points(
-                cut_cloud,
+                use_cloud,
                 scalars="z",
                 cmap="viridis",
                 point_size=4.0,

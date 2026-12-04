@@ -413,14 +413,14 @@ void intersect_node_contiguous_alt(
     const typename Traits::NodePtr root,   // root not used for RPN
     const float4* plan,
     const qat4* itra,
-    const sparm* parm
+    const sparm* parm,
     const float t_min,
     const float3& ray_origin,
     const float3& ray_direction,
     bool dumpxyz )
 {
-    const unsigned num_sub    = Traits::GetListPrimCount(node) ;
-    const unsigned offset_sub = Traits::GetListPrimOffset(node);
+    const int num_sub    = Traits::GetListPrimCount(node) ;
+    const int offset_sub = Traits::GetListPrimOffset(node);
 #ifdef DEBUG
      printf("//intersect_node_contiguous_alt num_sub %d offset_sub %d \n", num_sub, offset_sub );
 #endif
@@ -445,7 +445,7 @@ void intersect_node_contiguous_alt(
 
     for(int isub=0 ; isub < num_sub ; isub++)
     {
-        const Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub); // root not used for RPN
+        const typename Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub); // root not used for RPN
 
         bool sub_isect_valid = false ;
         intersect_leaf_alt<Traits>( sub_isect_valid, sub_isect, sub_node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz );
@@ -507,7 +507,7 @@ void intersect_node_contiguous_alt(
 
     for(int isub=0 ; isub < num_sub ; isub++)
     {
-        const Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub);
+        const typename Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub);
 
         bool sub_isect_valid = false ;
         intersect_leaf_alt<Traits>( sub_isect_valid, sub_isect, sub_node, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz);
@@ -613,7 +613,7 @@ void intersect_node_contiguous_alt(
         float tminAdvanced = enter[idx[i]] + propagate_epsilon ;
 
         int isub = aux[idx[i]];  // rather than shuffling aux, are just the mapping from enter index to isub index
-        const Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub);
+        const typename Traits::NodePtr sub_node = Traits::GetListPrimNode(node, root, offset_sub, isub);
 
 #ifdef DEBUG
         printf("//intersect_node_contiguous_alt i/enter_count/isub %d/%d/%d tminAdvanced %10.4f farthest_exit.w %10.4f  \n", i, enter_count, isub, tminAdvanced, farthest_exit.w );

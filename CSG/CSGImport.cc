@@ -685,6 +685,8 @@ CSGNode* CSGImport::importNode(int nodeOffset, int partIdx, const snode& node, c
     {
         const double* v_data = tv ? glm::value_ptr(tv->v) : nullptr ;
         fd->rpn->add_node( nd, v_data );
+        // when rpn is enabled the rpn nodes are added in lockstep with the CSGNode
+        // so CSGPrim nodeNum and nodeOffset are used to address the rpn nodes
     }
 
     return n ;

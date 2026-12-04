@@ -484,15 +484,15 @@ struct CSGNode_traits
         return gtransformIdx > 0 ? itra + gtransformIdx - 1 : nullptr ;
     }
 
-    NODE_METHOD static unsigned GetListPrimCount(NodePtr node)
+    NODE_METHOD static int GetListPrimCount(NodePtr node)
     {
         return node->subNum();
     }
-    NODE_METHOD static unsigned GetListPrimOffset(NodePtr node)
+    NODE_METHOD static int GetListPrimOffset(NodePtr node)
     {
         return node->subOffset();
     }
-    NODE_METHOD static NodePtr GetListPrimNode(NodePtr node, NodePtr root, unsigned offset_sub, unsigned isub )
+    NODE_METHOD static NodePtr GetListPrimNode(NodePtr node, NodePtr root, int offset_sub, int isub )
     {
         // in CSGNode impl the list nodes are referenced from root, not the listnode
         return root+offset_sub+isub ;

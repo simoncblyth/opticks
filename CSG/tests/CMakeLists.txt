@@ -53,6 +53,7 @@ set(CUDA_TEST_SOURCES
 
 
     CSGFoundry_CreateFromSimTest.cc
+    CSGFoundry_CreateFromSim_Intersect_Test.cc
 
     CSGFoundry_MakeCenterExtentGensteps_Test.cc
     CSGFoundry_getFrame_Test.cc

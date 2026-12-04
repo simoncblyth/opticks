@@ -36,12 +36,15 @@ if [ ! -f "$TREEFOLD/nds.npy" ]; then
     exit 1
 fi
 
-lvid=270  # uni1  -- initial no isect fixed by listnode special handling for node increment
+#lvid=270  # uni1  -- initial no isect fixed by listnode special handling for node increment
 #lvid=271  # uni_acrylic1
 #lvid=272  # solidXJanchor
 #lvid=274   #
+#export LVID=${LVID:-$lvid}
 
-export LVID=${LVID:-$lvid}
+lvn=uni1_0
+export LVN=${LVN:-$lvn}
+
 
 TMP=${TMP:-/tmp/$USER/opticks}
 export FOLD=$TMP/$name
@@ -55,7 +58,7 @@ CUDA_PREFIX=${CUDA_PREFIX:-$cuda_prefix}
 defarg="info_build_run_pdb"
 arg=${1:-$defarg}
 
-vars="BASH_SOURCE PWD LVID name TMP FOLD bin CUDA_PREFIX arg script"
+vars="BASH_SOURCE PWD lvid LVID lvn LVN name TMP FOLD bin CUDA_PREFIX arg script"
 
 if [ "${arg/info}" != "$arg" ]; then
    for var in $vars ; do printf "%20s : %s \n" "$var" "${!var}" ; done
