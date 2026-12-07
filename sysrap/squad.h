@@ -37,6 +37,12 @@ The vector types include::
    #include <array>
    #include <cstring>
    #include <cassert>
+
+   #include <algorithm>
+   #include <cmath>
+   #include <cstddef>
+   #include <iterator>
+
    #include "NP.hh"
 #endif
 
@@ -318,6 +324,10 @@ struct quad4
     void zero_v(int i, int n);
     void load(const std::array<double,16>& a );   // narrowing
     void load(const double* src, int n);          // narrowing
+
+    static float maxdiff(const quad4& a, const quad4& b,                 int* ii=nullptr, int* jj=nullptr );
+    static float maxdiff(const quad4& a, const quad4& b, const quad4& c, int* ii=nullptr, int* jj=nullptr, int* kk=nullptr );
+
 #endif
 };
 
@@ -1065,7 +1075,63 @@ inline void quad4::load(const double* src, int n )
 }
 
 
+inline float quad4::maxdiff(const quad4& a, const quad4& b, int* ii, int* jj) // static
+{
+    std::array<float, 16> ijd;
+    constexpr int ni = 4;
+    constexpr int nj = 4;
 
+    for (int i = 0; i < ni; ++i)
+    {
+        const float* ai = a.get_v(i);
+        const float* bi = b.get_v(i);
+        for (int j = 0; j < nj; ++j)
+        {
+            const std::size_t idx = static_cast<std::size_t>(i * nj + j);
+            ijd[idx] = std::abs(ai[j] - bi[j]);
+        }
+    }
+
+    const auto max_it = std::max_element(ijd.begin(), ijd.end());
+    const std::size_t max_idx = static_cast<std::size_t>(std::distance(ijd.begin(), max_it));
+
+    if (ii != nullptr) *ii = static_cast<int>(max_idx) / nj;
+    if (jj != nullptr) *jj = static_cast<int>(max_idx) % nj;
+
+    return *max_it;
+}
+
+
+inline float quad4::maxdiff(const quad4& a, const quad4& b, const quad4& c, int* ii, int* jj, int* kk) // static
+{
+    constexpr int ni = 4;
+    constexpr int nj = 4;
+    constexpr int nk = 3;
+    std::array<float, ni * nj * nk> ijkd;
+
+    for (int i = 0; i < ni; ++i)
+    {
+        const float* ai = a.get_v(i);
+        const float* bi = b.get_v(i);
+        const float* ci = c.get_v(i);
+        for (int j = 0; j < nj; ++j)
+        {
+            const std::size_t base = static_cast<std::size_t>((i * nj + j) * nk);
+            ijkd[base + 0] = std::abs(ai[j] - bi[j]); // k = 0: (a, b)
+            ijkd[base + 1] = std::abs(ai[j] - ci[j]); // k = 1: (a, c)
+            ijkd[base + 2] = std::abs(bi[j] - ci[j]); // k = 2: (b, c)
+        }
+    }
+
+    const auto max_it = std::max_element(ijkd.begin(), ijkd.end());
+    const int max_idx = static_cast<int>(std::distance(ijkd.begin(), max_it));
+
+    if (kk != nullptr) *kk = max_idx % nk;
+    if (jj != nullptr) *jj = (max_idx / nk) % nj;
+    if (ii != nullptr) *ii = max_idx / (nj * nk);
+
+    return *max_it;
+}
 
 
 inline quad4 quad4::make_ephoton()  // static

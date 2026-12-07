@@ -3,6 +3,8 @@ usage(){ cat << EOU
 CSGFoundry_CreateFromSim_Intersect_Test.sh
 =============================================
 
+~/o/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.sh
+
 EOU
 }
 
@@ -18,7 +20,7 @@ script=$name.py
 
 export OPTICKS_CSG_ALT=RPN
 # changes CSGFoundry::CreateFromSim to create an additional
-# alternative foundry for experimentation
+# alternative RPN enabled foundry for experimentation
 
 
 srcd=$HOME/.opticks/GEOM
@@ -40,21 +42,15 @@ mkdir -p $FOLD
 # env for CSGFoundryAB comparison
 export B_CFBASE=$FOLD
 
-lvid=119
-ndid=0
-export LVID=${LVID:-$lvid}
-export NDID=${NDID:-$ndid}
-#export scsg_level=1
 
-
-lvn=uni1_0
+lvn=uni1_0           # with listnode
+#lvn=sTopRock_domeAir
 export LVN=${LVN:-$lvn}
-
 
 
 vv="GEOM_METHOD GEOM NOXGEOM External_CFBaseFromGEOM ${External_CFBaseFromGEOM} A_CFBASE B_CFBASE"
 
-vv="$vv BASH_SOURCE bin GEOM BASE FOLD check script LVID NDID scsg_level"
+vv="$vv BASH_SOURCE bin GEOM BASE FOLD check script LVN scsg_level"
 
 loglevel(){
    export CSGFoundry=INFO

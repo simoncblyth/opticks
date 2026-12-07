@@ -114,6 +114,8 @@ struct CSG_API CSGFoundry : public SFoundry
 
     static bool Load_saveAlt ;
     static CSGFoundry* CreateFromSim();
+    static CSGFoundry* CreateFromSim_(const char* csg_config);
+
     static CSGFoundry* Load();
     static CSGFoundry* CopySelect(const CSGFoundry* src, const SBitSet* elv );
 
@@ -367,7 +369,6 @@ struct CSG_API CSGFoundry : public SFoundry
 
     void exportTreeSceneFrame( SGLM* gm ) const ;
 
-    unsigned getNumMeshName() const ;
     unsigned getNumSolidLabel() const ;
     int findSolidWithLabel(const char* q_mml) const ;
     bool isSolidTrimesh_posthoc_kludge(int gas_idx) const ;  // see SGeoConfig::SolidTrimesh
@@ -379,9 +380,20 @@ struct CSG_API CSGFoundry : public SFoundry
     void getMeshName( std::vector<std::string>& mname ) const ;
     void getPrimName( std::vector<std::string>& pname ) const ;
 
-    // SGeo protocol
+
+    unsigned getNumMeshName() const ;
+
+
+    unsigned getNumLV() const ;
+    const char* getLVName(unsigned lvid) const ;
+
+
+
     unsigned getNumMeshes() const ;
     const char* getMeshName(unsigned midx) const ;
+
+
+
     int getMeshIndexWithName(const char* name, bool startswith) const ;
     int lookup_mtline(int mtindex) const ;
     std::string desc_mt() const ;

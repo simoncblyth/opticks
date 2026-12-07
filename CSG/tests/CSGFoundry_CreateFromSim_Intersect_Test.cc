@@ -57,11 +57,17 @@ struct CSGFoundry_CreateFromSim_Intersect_Test
     std::string desc() const ;
 
     void intersect();
+    size_t compare();
+
     void intersect_alt_rpn(size_t j);
     void intersect_alt_cbt(size_t j);
     void intersect_std_cbt(size_t j);
 
+
 };
+
+
+
 
 inline CSGFoundry_CreateFromSim_Intersect_Test::CSGFoundry_CreateFromSim_Intersect_Test()
     :
@@ -105,13 +111,41 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect()
     intersect_std_cbt(2);
 
     std::cout << bbrays->desc() << "\n" ;
+    for(size_t j=0 ; j < isect_count.size() ; j++) std::cout << " isect_count[" << j << "] :"  << isect_count[j] << "\n" ;
+    size_t diffcount = compare();
+    std::cout << "diffcount " << diffcount << "\n" ;
 
-    for(size_t j=0 ; j < isect_count.size() ; j++)
+    NPFold* fold = bbrays->serialize();
+    fold->set_meta<size_t>("diffcount", diffcount);
+    fold->save("$FOLD", LVN);
+}
+
+inline size_t CSGFoundry_CreateFromSim_Intersect_Test::compare()
+{
+    size_t ni = bbrays->ni ;
+    size_t nj = bbrays->nj ;
+    size_t diffcount = 0 ;
+
+    for(size_t i=0 ; i < ni ; i++)
     {
-        std::cout << " isect_count[" << j << "] :"  << isect_count[j] << "\n" ;
-    }
+        const quad4& a = bbrays->rays[i*nj + 0];
+        const quad4& b = bbrays->rays[i*nj + 1];
+        const quad4& c = bbrays->rays[i*nj + 2];
 
-    bbrays->save("$FOLD", LVN);
+        int ii = -1;
+        int jj = -1;
+        int kk = -1;
+        float abc = quad4::maxdiff(a,b,c,&ii,&jj,&kk);
+
+        if(abc > 0.f) diffcount += 1;
+
+        if(abc > 0.f) std::cout
+            << " diffcount " <<  std::setw(10) << i
+            << " abc " << abc
+            << "\n"
+            ;
+    }
+    return diffcount ;
 }
 
 
@@ -149,15 +183,26 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_std_cbt(size_t j)
     }
 }
 
+/**
+CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_cbt
+----------------------------------------------------------
+
+This is using the CBT foundry with CSGNode_traits specializations
+doing CBT intersection.  The motivation for this is to keep one
+foot in the CBT tree without needing an entirely separate impl
+from the RPN one.
+
+**/
+
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_cbt(size_t j)
 {
-    if(!fd_alt) return ;
-    CSGNode* first = fd_alt->node.data() + alt_prim->nodeOffset()  ;
-    CSGNode* last  = first               + alt_prim->numNode() - 1 ;
+    if(!fd) return ;
+    CSGNode* first = fd->node.data() + prim->nodeOffset()  ;
+    CSGNode* last  = nullptr ;
 
-    float4*  plan0 = fd_alt->plan.data();
-    qat4*    itra0 = fd_alt->itra.data();
+    float4*  plan0 = fd->plan.data();
+    qat4*    itra0 = fd->itra.data();
     sparm*   parm0 = nullptr ;
 
     bool dumpxyz = false ;
@@ -228,12 +273,17 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_rpn(size_t j)
 
 
 
+
+
+
+
 int main(int argc, char** argv)
 {
     OPTICKS_LOG(argc, argv);
 
     CSGFoundry_CreateFromSim_Intersect_Test t ;
     t.intersect();
+
     std::cout << t.desc() ;
 
     return 0 ;

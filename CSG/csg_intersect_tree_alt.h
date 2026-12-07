@@ -462,7 +462,8 @@ void intersect_tree_alt<CSGNode_traits>(
 {
     const typename CSGNode_traits::NodePtr root = CSGNode_traits::GetRoot(first, last); // CBT: always first
     const int numNode=root->subNum() ;   // SO THIS SHOULD NO LONGER EVER BE 1
-    // crucially subNum on the root node is the count of complete binary tree nodes including zeros, but not any sub prim
+    // subNum of root node is count of complete binary tree nodes including zeros,
+    // but crucially it does not include any listnode sub prim tacked on the end
 
     unsigned height = TREE_HEIGHT(numNode) ; // 1->0, 3->1, 7->2, 15->3, 31->4
     float propagate_epsilon = 0.0001f ;  // ?
@@ -1124,6 +1125,12 @@ void intersect_tree_alt<srpn_traits>(
 intersect_prim_alt
 -------------------
 
+HMM : numNode like this is a bit tricky::
+
+    const int numNode = static_cast<int>(last - first) + 1 ;
+
+In CBT with listnode prim tacked on the end - is last the last CBT binary tree node ?
+
 **/
 
 
@@ -1142,7 +1149,6 @@ void intersect_prim_alt(
     const float3& ray_direction,
     bool dumpxyz )
 {
-    const int numNode = static_cast<int>(last - first) + 1 ;
     const typename Traits::NodePtr root = Traits::GetRoot(first, last ); // CBT: always first, RPN: mostly last, first for bare listnode
     const unsigned typecode = root->typecode() ;
 #ifdef DEBUG
@@ -1152,7 +1158,7 @@ void intersect_prim_alt(
     //if(dumpxyz) printf("//intersect_prim_alt typecode %u \n", typecode  );
 #endif
 
-    if( numNode == 1 )
+    if( typecode >= CSG_LEAF )
     {
         intersect_leaf_alt<Traits>( valid_isect,  isect, root, plan, itra, parm, t_min, ray_origin, ray_direction, dumpxyz ) ;
     }

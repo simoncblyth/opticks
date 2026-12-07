@@ -279,6 +279,12 @@ unsigned CSGFoundry::getNumMeshName() const
 {
     return meshname.size() ;
 }
+unsigned CSGFoundry::getNumLV() const
+{
+    return meshname.size() ;
+}
+
+
 
 
 unsigned CSGFoundry::getNumSolidLabel() const
@@ -422,6 +428,16 @@ const char* CSGFoundry::getMeshName(unsigned midx) const
     assert(in_range);
 
     return meshname[midx].c_str() ;
+}
+
+const char* CSGFoundry::getLVName(unsigned lvid) const
+{
+    bool in_range = lvid < meshname.size() ;
+
+    LOG_IF(fatal, !in_range) << " not in range lvid " << lvid << " meshname.size()  " << meshname.size()  ;
+    assert(in_range);
+
+    return meshname[lvid].c_str() ;
 }
 
 
@@ -3084,45 +3100,73 @@ CSGFoundry::CreateFromSim
 
 Canonical invokation from on high : G4CXOpticks::setGeometry
 
++---------------------------------+---------------------------------------------------------------+
+| CSG serialization order         |   Notes                                                       |
++=================================+===============================================================+
+| CBT (Complete Binary Tree)      | longtime used, sparse for deep trees, many CSG_ZERO nodes,    |
+|                                 | root first, listnode prim tacked on the end after CBT nodes   |
++---------------------------------+---------------------------------------------------------------+
+| RPN (Reverse Polish Notation)   | new contender, no CSG_ZERO padding nodes, root last,          |
+|                                 | listnode prim included inline amongst RPN nodes               |
++---------------------------------+---------------------------------------------------------------+
+
+RPN is a distinct CSG serialization order separate from CBT,
+which requires separate intersection algorithms.
+
+While not technically required to divide on node type have avoided
+combinatoric explosion of intersection impl via simplifying assumptions:
+
+1. CBT intersection uses CSGNode, and corresponding CSGPrim from CBT flavor CSGFoundry
+2. RPN intersection uses srpn.h nodes collected within s_RPN.h instance within an RPN flavor CSGFoundry
+   and also uses CSGPrim from the RPN flavor CSGFoundry
+
+* note that CSGPrim are used in both cases - which is a bit confusing
+
+Creation of the alt RPN CSGFoundry currently requires the below envvar with value "RPN"::
+
+   export OPTICKS_CSG_ALT=RPN
+
+That causes CSGFoundry::CreateFromSim to create an additional alternative
+CSGFoundry instance with CSGNode serialization ordering changed to RPN instead
+of the normal CBT. Note that this does not only effect the CSGNode
+but also the CSGPrim, which are RPN specific as they must refer to different
+CSGNode.  Thus the entire alternative CSGFoundry must be used together
+with RPN intersection algorithms and srpn.h nodes.
+
+**/
+
+
+CSGFoundry* CSGFoundry::CreateFromSim() // static
+{
+    const char* csg_alt = SGeoConfig::CSGAlt();
+    LOG(LEVEL) << "[ csg_alt " << ( csg_alt ? csg_alt : "-" ) ;
+
+    CSGFoundry* fd     = CreateFromSim_(nullptr);
+    CSGFoundry* fd_alt = csg_alt ? CreateFromSim_(csg_alt) : nullptr ;
+    fd->setAlt(fd_alt);
+
+    LOG(LEVEL) << "]" ;
+    return fd ;
+}
+
+/**
+CSGFoundry::CreateFromSim_
+----------------------------
+
 Instanciation grabs the (SSim)sim instance
 
 **/
 
 
-CSGFoundry* CSGFoundry::CreateFromSim()
+CSGFoundry* CSGFoundry::CreateFromSim_(const char* csg_alt) // static
 {
-    LOG(LEVEL) << "[" ;
-
     assert(SSim::Get() != nullptr);
     CSGFoundry* fd = new CSGFoundry ;
-    CSGImport* im = new CSGImport(fd);
+    if(csg_alt) fd->setMode(csg_alt);
+    CSGImport*  im = new CSGImport(fd);
     im->import_();
-
-
-    const char* csg_alt = SGeoConfig::CSGAlt();
-    LOG(LEVEL) << " csg_alt " << ( csg_alt ? csg_alt : "-" ) ;
-
-    CSGFoundry* fd_alt = nullptr ;
-    if(csg_alt)
-    {
-        LOG(LEVEL) << "[ creating alt CSGFoundry" ;
-        fd_alt = new CSGFoundry ;
-        fd_alt->setMode(csg_alt);
-
-        CSGImport* im_alt = new CSGImport(fd_alt);
-        im_alt->import_();
-
-        LOG(LEVEL) << "] creating alt CSGFoundry" ;
-    }
-
-    fd->setAlt(fd_alt);
-
-    LOG(LEVEL) << "]" ;
-
     return fd ;
 }
-
-
 
 
 
