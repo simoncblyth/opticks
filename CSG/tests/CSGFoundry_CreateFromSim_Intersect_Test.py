@@ -3,8 +3,16 @@
 CSGFoundry_CreateFromSim_Intersect_Test.py
 ===========================================
 
+To visually compare different CSG impl intersects - use multiple instances
+of ipython and the python script, eg::
+
+   J=0 LVN=base_steel ~/o/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.sh pdb
+   J=1 LVN=base_steel ~/o/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.sh pdb
+   J=2 LVN=base_steel ~/o/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.sh pdb
+
+
 """
-import os, logging
+import os, sys, logging
 import numpy as np
 import pyvista as pv
 
@@ -17,20 +25,31 @@ log = logging.getLogger(__name__)
 
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
+
+    LVN = os.environ.get("LVN", None)
+    if LVN is None or LVN == "ALL":
+        print(f"rerun pdb with a specific LVN - not {LVN}")
+        sys.exit(0)
+    pass
+
+
     f = Fold.Load("$FOLD/$LVN", symbol="f")
     base = Path(f.base)
 
     print(repr(f))
 
     a = f.simtrace
+    l = f.simtrace_labels
 
     j=int(os.environ.get("J","0"))
+    j_label = str(l[j])
+
     nrm = a[:,j,0,:3]
     pos = a[:,j,1,:3]
     ori = a[:,j,2,:3]
     mom = a[:,j,3,:3]
 
-    topline = f"CSGFoundry_CreateFromSim_Intersect_Test.py {base.name} j:{j}"
+    topline = f"CSGFoundry_CreateFromSim_Intersect_Test.py {base.name} j:{j} {j_label} "
 
     hit = np.any(pos != 0, axis=1)
     hpos = pos[hit]

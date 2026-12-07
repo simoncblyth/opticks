@@ -24,6 +24,46 @@ alt_cbt intersects are discrepant - CSG fail, but alt_rpn and std_cbt are matchi
 
 
 
+
+Scanning over all shows fail at Waterdistributor_0
+----------------------------------------------------
+
+
+::
+
+    -- lvid[34] LVN[Waterdistributor_0] samebb[Y] ---
+
+    Thread 1 "CSGFoundry_Crea" received signal SIGSEGV, Segmentation fault.
+    0x0000000000435410 in CSGNode::typecode (this=0x40) at /home/blyth/opticks/CSG/CSGNode.h:342
+    342	    NODE_METHOD unsigned typecode()  const {      return q3.u.z ; }  //  OptickCSG_t enum
+    Missing separate debuginfos, use: dnf debuginfo-install glibc-2.34-168.el9_6.23.x86_64 nvidia-driver-cuda-libs-610.43.02-1.el9.x86_64 openssl-libs-3.5.1-7.el9_7.x86_64
+    (gdb) bt
+    #0  0x0000000000435410 in CSGNode::typecode (this=0x40) at /home/blyth/opticks/CSG/CSGNode.h:342
+    #1  0x00000000004531da in intersect_leaf_alt<CSGNode_traits> (valid_isect=@0x7fffffffa32f: false, isect=..., node=0x40, plan=0x14451130, itra=0x14821a50, parm=0x0, t_min=0, ray_origin=..., ray_direction=..., dumpxyz=false)
+        at /home/blyth/opticks/CSG/csg_intersect_leaf_alt.h:204
+    #2  0x0000000000452639 in intersect_node_contiguous_alt<CSGNode_traits> (valid_isect=@0x7fffffffa4e3: false, isect=..., node=0x14273fe0, root=0x0, plan=0x14451130, itra=0x14821a50, parm=0x0, t_min=0, ray_origin=..., ray_direction=..., 
+        dumpxyz=false) at /home/blyth/opticks/CSG/csg_intersect_node_alt.h:451
+    #3  0x00000000004453d4 in intersect_prim_alt<CSGNode_traits> (valid_isect=@0x7fffffffa4e3: false, isect=..., first=0x14273fe0, last=0x0, plan=0x14451130, itra=0x14821a50, parm=0x0, t_min=0, ray_origin=..., ray_direction=..., dumpxyz=false)
+        at /home/blyth/opticks/CSG/csg_intersect_tree_alt.h:1172
+    #4  0x000000000043d5bc in CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_cbt (this=0x7fffffffb0d0, j=1) at /home/blyth/opticks/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc:274
+    #5  0x000000000043ccab in CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv (this=0x7fffffffb0d0, lvid=34, lvn=0x13be8830 "Waterdistributor_0") at /home/blyth/opticks/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc:166
+    #6  0x000000000043c714 in CSGFoundry_CreateFromSim_Intersect_Test::intersect_all (this=0x7fffffffb0d0) at /home/blyth/opticks/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc:132
+    #7  0x0000000000406ef9 in main (argc=1, argv=0x7fffffffb2b8) at /home/blyth/opticks/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc:325
+    (gdb) 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 FIXED alt_cbt intersects by realization that must always use the CBT flavor CSGFoundry with the CBT impl
 ----------------------------------------------------------------------------------------------------------
 

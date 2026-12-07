@@ -11,20 +11,16 @@ EOU
 cd $(dirname $(realpath $BASH_SOURCE))
 
 
-
 name=CSGFoundry_CreateFromSim_Intersect_Test
 
 bin=$name
 script=$name.py
 
-
 export OPTICKS_CSG_ALT=RPN
 # changes CSGFoundry::CreateFromSim to create an additional
 # alternative RPN enabled foundry for experimentation
 
-
 srcd=$HOME/.opticks/GEOM
-
 External_CFBaseFromGEOM=${GEOM}_CFBaseFromGEOM
 if [ -z "$NOXGEOM" -a -n "$GEOM" -a -n "${!External_CFBaseFromGEOM}" -a -d "${!External_CFBaseFromGEOM}" -a -f "${!External_CFBaseFromGEOM}/CSGFoundry/prim.npy" ]; then
     GEOM_METHOD="External GEOM setup : use NOXGEOM=1 to disable externally configured GEOM"
@@ -34,29 +30,40 @@ else
 fi
 
 CFB=${GEOM}_CFBaseFromGEOM  ## cannot use External_CFBaseFromGEOM because GEOM not defined up there
-export A_CFBASE=${!CFB}
 
 export FOLD=/tmp/$USER/opticks/$bin
 mkdir -p $FOLD
 
-# env for CSGFoundryAB comparison
-export B_CFBASE=$FOLD
 
-
-lvn=uni1_0           # with listnode
+#lvn=uni1_0           # with listnode
 #lvn=sTopRock_domeAir
+#lvn=Waterdistributor_0
+lvn=ALL
+#lvn=solidXJfixture
+
 export LVN=${LVN:-$lvn}
 
+export LVN_SKIP=Waterdistributor_0,Waterdistributor_1,WaterDistributorPartIIIUnion_Seg1,Waterdistributor_2,Waterdistributor_3
 
-vv="GEOM_METHOD GEOM NOXGEOM External_CFBaseFromGEOM ${External_CFBaseFromGEOM} A_CFBASE B_CFBASE"
+if [ "$LVN" == "ALL" ]; then
+    export NUM=10000
+    export NUM_NOTE="AS SCANNING ALL LVN $LVN - REDUCE NUM $NUM TO AVOID WRITING GIGABYTES"
+else
+    export NUM=1000000
+fi
 
-vv="$vv BASH_SOURCE bin GEOM BASE FOLD check script LVN scsg_level"
 
-loglevel(){
+
+
+vv="GEOM_METHOD GEOM NOXGEOM External_CFBaseFromGEOM ${External_CFBaseFromGEOM}"
+
+vv="$vv BASH_SOURCE bin GEOM BASE FOLD check script LVN NUM NUM_NOTE LOG scsg_level"
+
+logging(){
    export CSGFoundry=INFO
    #export CSGImport=INFO
 }
-loglevel
+[ -n "$LOG" ] && logging
 
 
 defarg=info_run_pdb

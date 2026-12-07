@@ -37,8 +37,8 @@ struct sstr
     static bool MatchToTerminator(const char* s, const char* q );
 
     static bool StartsWithElem(const char* s, const char* qq,  char delim=',' );
-    static bool StartsWithElem(const char* s, std::vector<std::string>& qq );
-
+    static bool StartsWithElem(const char* s, const std::vector<std::string>& qq );
+    static bool MatchesElem(   const char* s, const std::vector<std::string>& qq );
 
     static constexpr const char* AZaz = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" ;
     static bool StartsWithLetterAZaz(const char* q );
@@ -334,12 +334,22 @@ inline bool sstr::StartsWithElem(const char* s, const char* _qq, char delim )
     return StartsWithElem(s, qq);
 }
 
-inline bool sstr::StartsWithElem(const char* s, std::vector<std::string>& qq )
+inline bool sstr::StartsWithElem(const char* s, const std::vector<std::string>& qq )
 {
     for(int i=0 ; i < int(qq.size()) ; i++)
     {
         const char* q = qq[i].c_str();
         if(StartsWith(s,q)) return true ;
+    }
+    return false ;
+}
+
+inline bool sstr::MatchesElem(const char* s, const std::vector<std::string>& qq )
+{
+    for(int i=0 ; i < int(qq.size()) ; i++)
+    {
+        const char* q = qq[i].c_str();
+        if(strcmp(s,q)==0) return true ;
     }
     return false ;
 }

@@ -2201,7 +2201,7 @@ const CSGPrim* CSGFoundry::findPrimWithLVN( const char* lvn, unsigned mord ) con
 
     unsigned midx = lvid ;
     const CSGPrim* prim = getMeshPrim(midx, mord );
-    LOG(info)
+    LOG(LEVEL)
         << "lvn[" << ( lvn ? lvn : "-" ) << "] "
         << "lvid:" << lvid << " "
         << "prim:[" << ( prim ? prim->desc() : "-" ) << "]"
