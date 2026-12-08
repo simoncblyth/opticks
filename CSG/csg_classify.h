@@ -19,7 +19,7 @@ enum {
 // } Action_t ;
 */
 
-#if defined(DEBUG)  || defined(DEBUG_RECORD)
+#if defined(DEBUG)  || defined(DEBUG_RECORD) || defined(DEBUG_ALT)
 static const char* CTRL_RETURN_MISS_   = "RETURN_MISS" ;
 static const char* CTRL_RETURN_A_      = "RETURN_A" ;
 static const char* CTRL_RETURN_B_      = "RETURN_B" ;
@@ -54,7 +54,7 @@ enum {
     SIDE_RIGHT = 2
 };
 
-#if defined(DEBUG)  || defined(DEBUG_RECORD)
+#if defined(DEBUG)  || defined(DEBUG_RECORD) || defined(DEBUG_ALT)
 static const char* SIDE_UNDEF_  = "SIDE_UNDEF" ;
 static const char* SIDE_LEFT_   = "SIDE_LEFT" ;
 static const char* SIDE_RIGHT_  = "SIDE_RIGHT" ;
@@ -89,7 +89,7 @@ typedef enum {
 #define CSG_CLASSIFY( ise, dir, tmin )   (fabsf((ise).w) > (tmin) ?  ( (ise).x*(dir).x + (ise).y*(dir).y + (ise).z*(dir).z < 0.f ? State_Enter : State_Exit ) : State_Miss )
 
 
-#if defined(DEBUG) || defined(DEBUG_RECORD)
+#if defined(DEBUG) || defined(DEBUG_RECORD) || defined(DEBUG_ALT)
 static const char* State_Enter_  = "Enter" ;
 static const char* State_Exit_   = "Exit" ;
 static const char* State_Miss_   = "Miss" ;

@@ -48,7 +48,9 @@ mkdir -p $FOLD
 #lvn=HamamatsuR12860sMask
 #lvn=HamamatsuR12860Tail
 #lvn=HamamatsuR12860_PMT_20inch_inner_solid_1_4
-lvn=NNVTMCPPMTsMask
+#lvn=NNVTMCPPMTsMask
+
+lvn=ALL
 
 export LVN=${LVN:-$lvn}
 

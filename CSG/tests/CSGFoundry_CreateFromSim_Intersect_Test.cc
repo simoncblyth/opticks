@@ -34,6 +34,11 @@ Creates CSGFoundry from SSim and SSim/stree
 #include "sstr.h"
 
 #include "sparm.h"
+
+
+// enable copious debug in csg_intersect_tree_alt.h -- DO NOT COMMIT WITH DEBUG_ALT defined
+//#define DEBUG_ALT 1
+
 #include "csg_intersect_leaf_alt.h"
 #include "csg_intersect_node_alt.h"
 #include "csg_intersect_tree_alt.h"
@@ -217,6 +222,7 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
     intersect_alt_rpn(0);
     intersect_alt_cbt(1);
     intersect_std_cbt(2);
+
     std::vector<std::string>* j_labels = new std::vector<std::string> {"ALT_RPN", "ALT_CBT", "STD_CBT" } ;
 
     int4 diff = compare();
@@ -229,9 +235,10 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
           isect_count[0] > 0 && isect_count[1] > 0 && isect_count[2] > 0 &&
           isect_count[0] == isect_count[1] && isect_count[1] == isect_count[2] ;
     bool zero_diff = diff.x == 0 && diff.y == 0 && diff.z == 0 && diff.w == 0 ;
-    bool looks_fine = consistent_isect && zero_diff ;
+    bool looks_good = consistent_isect && zero_diff ;
 
-    if(!looks_fine) std::cout
+    //if(!looks_good)
+    std::cout
         << "--- lvid[" << std::setw(3) << lvid << "]"
         << " [" << intent << "] "
         << "isect("
@@ -251,6 +258,7 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
         << " " << std::setw(8) << diff.z
         << " " << std::setw(8) << diff.w
         << "]"
+        << " looks_good [" <<( looks_good ? "YES" : "NO ") << "]"
         << " LVN[" << lvn << "] "
         << "\n"
         ;

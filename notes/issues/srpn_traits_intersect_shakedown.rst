@@ -811,4 +811,309 @@ simtrace
 
 
 
+DEBUG_ALT
+-----------
+
+::
+
+    2026-12-08 21:16:33.974 INFO  [67515] [CSGFoundry_CreateFromSim_Intersect_Test::intersect_all@151] iterating over num_lv=472
+    //intersect_tree_alt.RPN  nodeIdx 0 CSG::Name    zsphere  
+    //intersect_tree_alt.RPN  nodeIdx 1 CSG::Name   cylinder  
+    //intersect_tree_alt.RPN  nodeIdx 2 CSG::Name      union  
+    //intersect_tree_alt.RPN  nodeIdx 3 CSG::Name    zsphere  
+    //intersect_tree_alt.RPN  nodeIdx 4 CSG::Name   cylinder  
+    //intersect_tree_alt.RPN  nodeIdx 5 CSG::Name intersection  
+    //intersect_tree_alt.RPN  nodeIdx 6 CSG::Name intersection  
+    CSGFoundry_CreateFromSim_Intersect_Test: /home/blyth/opticks/CSG/csg_intersect_tree_alt.h:998: void intersect_tree_alt(bool&, float4&, typename Traits::NodePtr, typename Traits::NodePtr, const float4*, const qat4*, const sparm*, float, const float3&, const float3&, bool) [with Traits = srpn_traits; float4 = float4; typename Traits::NodePtr = const srpn*; float3 = float3]: Assertion `topside != underside' failed.
+
+    Thread 1 "CSGFoundry_Crea" received signal SIGABRT, Aborted.
+    0x00007ffff608bedc in __pthread_kill_implementation () from /lib64/libc.so.6
+    Missing separate debuginfos, use: dnf debuginfo-install glibc-2.34-168.el9_6.23.x86_64 nvidia-driver-cuda-libs-610.43.02-1.el9.x86_64 openssl-libs-3.5.1-7.el9_7.x86_64
+    (gdb) bt
+    #0  0x00007ffff608bedc in __pthread_kill_implementation () from /lib64/libc.so.6
+    #1  0x00007ffff603eb46 in raise () from /lib64/libc.so.6
+    #2  0x00007ffff6028833 in abort () from /lib64/libc.so.6
+    #3  0x00007ffff602875b in __assert_fail_base.cold () from /lib64/libc.so.6
+    #4  0x00007ffff6037886 in __assert_fail () from /lib64/libc.so.6
+    #5  0x000000000043b6c3 in intersect_tree_alt<srpn_traits> (valid_isect=@0x7fffffff879b: false, isect=..., first=0x16731ae0, last=0x16731af8, plan0=0x0, itra0=0x168de210, parm=0x1685e200, t_min=0, ray_origin=..., ray_direction=..., 
+        dumpxyz=false) at /home/blyth/opticks/CSG/csg_intersect_tree_alt.h:998
+    #6  0x00000000004481d1 in intersect_prim_alt<srpn_traits> (valid_isect=@0x7fffffff879b: false, isect=..., first=0x16731ae0, last=0x16731af8, plan=0x0, itra=0x168de210, parm=0x1685e200, t_min=0, ray_origin=..., ray_direction=..., 
+        dumpxyz=false) at /home/blyth/opticks/CSG/csg_intersect_tree_alt.h:1179
+    #7  0x000000000044040f in CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_rpn (this=0x7fffffff9e50, j=0) at /home/blyth/opticks/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc:403
+    #8  0x000000000043f275 in CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv (this=0x7fffffff9e50, lvid=286, lvn=0x14e4af50 "NNVTMCPPMTsMask") at /home/blyth/opticks/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc:223
+    #9  0x000000000043e9e7 in CSGFoundry_CreateFromSim_Intersect_Test::intersect_all (this=0x7fffffff9e50) at /home/blyth/opticks/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc:179
+    #10 0x0000000000407f39 in main (argc=1, argv=0x7fffffffa068) at /home/blyth/opticks/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc:417
+    (gdb) f 5
+    #5  0x000000000043b6c3 in intersect_tree_alt<srpn_traits> (valid_isect=@0x7fffffff879b: false, isect=..., first=0x16731ae0, last=0x16731af8, plan0=0x0, itra0=0x168de210, parm=0x1685e200, t_min=0, ray_origin=..., ray_direction=..., 
+        dumpxyz=false) at /home/blyth/opticks/CSG/csg_intersect_tree_alt.h:998
+    998	                    assert(topside != underside);
+    (gdb) 
+
+
+
+
+
+SEEMS FIXED RPN BUG
+---------------------
+
+Need to keep SIDE_UNDEF for non-looping::
+
+    1059                 if(ctrl < CTRL_LOOP_A) // non-looping : CTRL_RETURN_MISS/CTRL_RETURN_A/CTRL_RETURN_B/CTRL_RETURN_FLIP_B "returning" with a push
+    1060                 {
+    1061                     float4 result = ctrl == CTRL_RETURN_MISS ?  make_float4(0.f, 0.f, 0.f, 0.f ) : csg.data[ctrl == CTRL_RETURN_A ? left : right] ;
+    1062                     //int side      = ctrl == CTRL_RETURN_MISS ?  SIDE_UNDEF                       : ( ctrl == CTRL_RETURN_A ? SIDE_LEFT : SIDE_RIGHT ) ;
+    1063                     int side = SIDE_UNDEF ;
+    1064                     // HMM: maybe side:SIDE_UNDEF here as the left/right at this oper level is not relevant at higher level - unlike with looping case ?
+    1065 
+
+
+
+::
+
+    2026-12-08 22:04:59.997 INFO  [75815] [CSGFoundry_CreateFromSim_Intersect_Test::intersect_all@150] iterating over num_lv=472
+    --- lvid[  0] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5609     5609     5609] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sTopRock_domeAir] 
+    --- lvid[  1] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5590     5590     5590] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sTopRock_dome_plusUpper] 
+    --- lvid[  2] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sDomeRockBox] 
+    --- lvid[  3] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7868     7868     7868] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PoolCoversub] 
+    --- lvid[  4] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sElecRoom1] 
+    --- lvid[  5] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sElecRoom2] 
+    --- lvid[  6] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9456     9456     9456] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[Upper_LS_tube] 
+    --- lvid[  7] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9456     9456     9456] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[Upper_Steel_tube] 
+    --- lvid[  8] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9456     9456     9456] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[Upper_Chimney] 
+    --- lvid[  9] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8401     8401     8401] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[pipeA] 
+    --- lvid[ 10] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sBar_0] 
+    --- lvid[ 11] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sBar_1] 
+    --- lvid[ 12] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sPanelTape] 
+    --- lvid[ 13] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sPanel] 
+    --- lvid[ 14] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9998     9998     9998] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sPlane_0] 
+    --- lvid[ 15] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9998     9998     9998] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sWall_0] 
+    --- lvid[ 16] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9999     9999     9999] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sWall_1] 
+    --- lvid[ 17] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9999     9999     9999] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sPlane_1] 
+    --- lvid[ 18] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sWall_2] 
+    --- lvid[ 19] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sAirTT] 
+    --- lvid[ 20] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7561     7561     7561] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sExpHallPlusER2] 
+    --- lvid[ 21] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8886     8886     8886] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sExpRockWithMiddle] 
+    --- lvid[ 22] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sTopRock] 
+    --- lvid[ 23] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9426     9426     9426] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[AirGapWaterDistributorPipe_0] 
+    --- lvid[ 24] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9426     9426     9426] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[AirGapWaterDistributorPipe_1] 
+    --- lvid[ 25] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9426     9426     9426] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[AirGapWaterDistributorPipe_2] 
+    --- lvid[ 26] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8049     8049     8049] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sAirGap] 
+    --- lvid[ 27] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9421     9421     9421] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sTyvek_shell] 
+    --- lvid[ 28] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9460     9460     9460] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipePartIII_0] 
+    --- lvid[ 29] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9460     9460     9460] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipePartIII_1] 
+    --- lvid[ 30] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9460     9460     9460] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipePartIII_2] 
+    --- lvid[ 36] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7514     7514     7514] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg1_First_0] 
+    --- lvid[ 37] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9459     9459     9459] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg1_Second_0] 
+    --- lvid[ 38] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7514     7514     7514] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg1_First_1] 
+    --- lvid[ 39] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9459     9459     9459] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg1_Second_1] 
+    --- lvid[ 40] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7514     7514     7514] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg1_First_2] 
+    --- lvid[ 41] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9459     9459     9459] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg1_Second_2] 
+    --- lvid[ 43] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     1715     1715     1715] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring1] 
+    --- lvid[ 44] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      970      970      970] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring2] 
+    --- lvid[ 45] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      657      657      657] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring3] 
+    --- lvid[ 46] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      512      512      512] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring4] 
+    --- lvid[ 47] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      403      403      403] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring5] 
+    --- lvid[ 48] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      338      338      338] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring6] 
+    --- lvid[ 49] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      295      295      295] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring7] 
+    --- lvid[ 50] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      268      268      268] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring8] 
+    --- lvid[ 51] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      250      250      250] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring9] 
+    --- lvid[ 52] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      237      237      237] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring10] 
+    --- lvid[ 53] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      228      228      228] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring11] 
+    --- lvid[ 54] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      226      226      226] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring12] 
+    --- lvid[ 55] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      227      227      227] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring13] 
+    --- lvid[ 56] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      236      236      236] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring14] 
+    --- lvid[ 57] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      250      250      250] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring15] 
+    --- lvid[ 58] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      272      272      272] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring16] 
+    --- lvid[ 59] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      293      293      293] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring17] 
+    --- lvid[ 60] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      336      336      336] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring18] 
+    --- lvid[ 61] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      398      398      398] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring19] 
+    --- lvid[ 62] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      499      499      499] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring20] 
+    --- lvid[ 63] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      634      634      634] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring21] 
+    --- lvid[ 64] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      895      895      895] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring22] 
+    --- lvid[ 65] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     1627     1627     1627] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFsupport_ring23] 
+    --- lvid[ 66] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7398     7398     7398] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_810mm] 
+    --- lvid[ 67] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6683     6683     6683] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_920mm] 
+    --- lvid[ 68] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4227     4227     4227] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_910mm] 
+    --- lvid[ 69] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     3110     3110     3110] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_930mm] 
+    --- lvid[ 70] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     2819     2819     2819] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_900mm] 
+    --- lvid[ 71] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     3008     3008     3008] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_890mm] 
+    --- lvid[ 72] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     3549     3549     3549] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_876mm] 
+    --- lvid[ 73] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4834     4834     4834] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_860mm] 
+    --- lvid[ 74] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_760mm] 
+    --- lvid[ 75] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8374     8374     8374] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_859mm] 
+    --- lvid[ 76] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     2941     2941     2941] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_871mm] 
+    --- lvid[ 77] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     3196     3196     3196] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_879mm] 
+    --- lvid[ 78] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     3602     3602     3602] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_892mm] 
+    --- lvid[ 79] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4405     4405     4405] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMF_bar_box_830mm] 
+    --- lvid[ 80] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[      169      169      169] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring1_seg1] 
+    --- lvid[ 81] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       84       84       84] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring2_seg1] 
+    --- lvid[ 82] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       60       60       60] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring3_seg1] 
+    --- lvid[ 83] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       46       46       46] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring4_seg1] 
+    --- lvid[ 84] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       34       34       34] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring5_seg1] 
+    --- lvid[ 85] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       31       31       31] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring6_seg1] 
+    --- lvid[ 86] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       29       29       29] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring7_seg1] 
+    --- lvid[114] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       21       21       21] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring15_seg1] 
+    --- lvid[119] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       21       21       21] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring17_seg1] 
+    --- lvid[147] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       34       34       34] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring28_seg1] 
+    --- lvid[148] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[       46       46       46] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[s_EMFcoil_holder_ring29_seg1] 
+    --- lvid[159] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4348     4348     4348] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.A01_02_FlangeI_Web_FlangeII] 
+    --- lvid[160] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     3733     3733     3733] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.A02_03_FlangeI_Web_FlangeII] 
+    --- lvid[161] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8585     8585     8585] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.A03_04_FlangeI_Web_FlangeII] 
+    --- lvid[162] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8585     8585     8585] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.A04_05_FlangeI_Web_FlangeII] 
+    --- lvid[163] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8585     8585     8585] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.A05_06_FlangeI_Web_FlangeII] 
+    --- lvid[164] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8585     8585     8585] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.A06_07_FlangeI_Web_FlangeII] 
+    --- lvid[165] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9677     9677     9677] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.B01_02_FlangeI_Web_FlangeII] 
+    --- lvid[166] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9669     9669     9669] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.B02_03_FlangeI_Web_FlangeII] 
+    --- lvid[167] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9664     9664     9664] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.B03_04_FlangeI_Web_FlangeII] 
+    --- lvid[168] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9664     9664     9664] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.B04_05_FlangeI_Web_FlangeII] 
+    --- lvid[169] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9664     9664     9664] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.B05_06_FlangeI_Web_FlangeII] 
+    --- lvid[170] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9664     9664     9664] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GZ1.B06_07_FlangeI_Web_FlangeII] 
+    --- lvid[171] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8239     8239     8239] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A02_B02_FlangeI_Web_FlangeII] 
+    --- lvid[172] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6652     6652     6652] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A03_B03_FlangeI_Web_FlangeII] 
+    --- lvid[173] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6531     6531     6531] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A04_B04_FlangeI_Web_FlangeII] 
+    --- lvid[174] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6533     6533     6533] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A05_B05_FlangeI_Web_FlangeII] 
+    --- lvid[175] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6310     6310     6310] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A06_B06_FlangeI_Web_FlangeII] 
+    --- lvid[176] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     2991     2991     2991] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A02_B03_FlangeI_Web_FlangeII] 
+    --- lvid[177] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     1816     1816     1816] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A03_B04_FlangeI_Web_FlangeII] 
+    --- lvid[178] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     1766     1766     1766] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A04_B05_FlangeI_Web_FlangeII] 
+    --- lvid[179] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     1727     1727     1727] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A05_B06_FlangeI_Web_FlangeII] 
+    --- lvid[180] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9925     9925     9925] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.B01_B01_FlangeI_Web_FlangeII] 
+    --- lvid[181] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9925     9925     9925] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.B03_B03_FlangeI_Web_FlangeII] 
+    --- lvid[182] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9925     9925     9925] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.B05_B05_FlangeI_Web_FlangeII] 
+    --- lvid[183] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9918     9918     9918] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A03_A03_FlangeI_Web_FlangeII] 
+    --- lvid[184] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9918     9918     9918] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[ZC2.A05_A05_FlangeI_Web_FlangeII] 
+    --- lvid[185] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5695     5695     5695] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_20inch_edge_solid] 
+    --- lvid[186] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8356     8356     8356] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_20inch_plate_solid] 
+    --- lvid[187] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7658     7658     7658] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_20inch_tube_solid] 
+    --- lvid[188] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8615     8615     8615] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_20inch_mcp_solid] 
+    --- lvid[189] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8028     8028     8028] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_20inch_inner_solid_head] 
+    --- lvid[190] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8027     8027     8027] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_20inch_pmt_solid_head] 
+    --- lvid[191] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7461     7461     7461] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sWaterAttLenMesaureEquipinner] 
+    --- lvid[192] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7549     7549     7549] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sWaterAttLenMesaureEquip] 
+    --- lvid[193] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sWaterAttLenMeasureEquipShield] 
+    --- lvid[194] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9448     9448     9448] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipeOuter_0] 
+    --- lvid[195] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9448     9448     9448] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipeOuter_1] 
+    --- lvid[196] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9448     9448     9448] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipeOuter_2] 
+    --- lvid[197] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9451     9451     9451] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg2_0] 
+    --- lvid[198] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9451     9451     9451] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg2_1] 
+    --- lvid[199] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9451     9451     9451] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg2_2] 
+    --- lvid[201] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5828     5828     5828] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up10_up11_FlangeI_Web_FlangeII] 
+    --- lvid[202] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6414     6414     6414] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up09_up10_FlangeI_Web_FlangeII] 
+    --- lvid[203] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5469     5469     5469] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up08_up09_FlangeI_Web_FlangeII] 
+    --- lvid[204] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4865     4865     4865] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up07_up08_FlangeI_Web_FlangeII] 
+    --- lvid[205] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4581     4581     4581] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up06_up07_FlangeI_Web_FlangeII] 
+    --- lvid[206] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4487     4487     4487] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up05_up06_FlangeI_Web_FlangeII] 
+    --- lvid[207] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4538     4538     4538] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up04_up05_FlangeI_Web_FlangeII] 
+    --- lvid[208] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4798     4798     4798] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up03_up04_FlangeI_Web_FlangeII] 
+    --- lvid[209] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5421     5421     5421] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up02_up03_FlangeI_Web_FlangeII] 
+    --- lvid[210] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6560     6560     6560] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.up01_up02_FlangeI_Web_FlangeII] 
+    --- lvid[211] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8499     8499     8499] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw2.equ_up01_FlangeI_Web_FlangeII] 
+    --- lvid[212] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8532     8532     8532] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw2.equ_bt01_FlangeI_Web_FlangeII] 
+    --- lvid[213] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6685     6685     6685] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw3.bt01_bt02_FlangeI_Web_FlangeII] 
+    --- lvid[214] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5550     5550     5550] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw3.bt02_bt03_FlangeI_Web_FlangeII] 
+    --- lvid[215] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4866     4866     4866] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw2.bt03_bt04_FlangeI_Web_FlangeII] 
+    --- lvid[216] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4578     4578     4578] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw2.bt04_bt05_FlangeI_Web_FlangeII] 
+    --- lvid[217] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4488     4488     4488] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.bt05_bt06_FlangeI_Web_FlangeII] 
+    --- lvid[218] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4601     4601     4601] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.bt06_bt07_FlangeI_Web_FlangeII] 
+    --- lvid[219] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4929     4929     4929] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.bt07_bt08_FlangeI_Web_FlangeII] 
+    --- lvid[220] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5533     5533     5533] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.bt08_bt09_FlangeI_Web_FlangeII] 
+    --- lvid[221] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6492     6492     6492] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.bt09_bt10_FlangeI_Web_FlangeII] 
+    --- lvid[222] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5873     5873     5873] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLw1.bt10_bt11_FlangeI_Web_FlangeII] 
+    --- lvid[223] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8160     8160     8160] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb3.up11_FlangeI_Web_FlangeII] 
+    --- lvid[224] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8645     8645     8645] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb4.up10_FlangeI_Web_FlangeII] 
+    --- lvid[225] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8607     8607     8607] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb3.up09_FlangeI_Web_FlangeII] 
+    --- lvid[226] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8567     8567     8567] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb2.up08_FlangeI_Web_FlangeII] 
+    --- lvid[227] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8493     8493     8493] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb2.up07_FlangeI_Web_FlangeII] 
+    --- lvid[228] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8421     8421     8421] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb2.up06_FlangeI_Web_FlangeII] 
+    --- lvid[229] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8429     8429     8429] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.up05_FlangeI_Web_FlangeII] 
+    --- lvid[230] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8538     8538     8538] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.up04_FlangeI_Web_FlangeII] 
+    --- lvid[231] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8736     8736     8736] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.up03_FlangeI_Web_FlangeII] 
+    --- lvid[232] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9061     9061     9061] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.up02_FlangeI_Web_FlangeII] 
+    --- lvid[233] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9475     9475     9475] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.up01_FlangeI_Web_FlangeII] 
+    --- lvid[234] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9833     9833     9833] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb2.equ_FlangeI_Web_FlangeII] 
+    --- lvid[235] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9471     9471     9471] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb2.bt01_FlangeI_Web_FlangeII] 
+    --- lvid[236] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9078     9078     9078] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.bt02_FlangeI_Web_FlangeII] 
+    --- lvid[237] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8764     8764     8764] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb2.bt03_FlangeI_Web_FlangeII] 
+    --- lvid[238] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8558     8558     8558] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb2.bt04_FlangeI_Web_FlangeII] 
+    --- lvid[239] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8402     8402     8402] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.bt05_FlangeI_Web_FlangeII] 
+    --- lvid[240] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8350     8350     8350] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.bt06_FlangeI_Web_FlangeII] 
+    --- lvid[241] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8369     8369     8369] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.bt07_FlangeI_Web_FlangeII] 
+    --- lvid[242] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8469     8469     8469] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb1.bt08_FlangeI_Web_FlangeII] 
+    --- lvid[243] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8552     8552     8552] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb3.bt09_FlangeI_Web_FlangeII] 
+    --- lvid[244] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8596     8596     8596] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb3.bt10_FlangeI_Web_FlangeII] 
+    --- lvid[245] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8130     8130     8130] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[GLb3.bt11_FlangeI_Web_FlangeII] 
+    --- lvid[248] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9449     9449     9449] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipeInner_0] 
+    --- lvid[249] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9449     9449     9449] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipeInner_1] 
+    --- lvid[250] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9449     9449     9449] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[WaterDistributorPipeInner_2] 
+    --- lvid[251] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9449     9449     9449] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg3_0] 
+    --- lvid[252] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9449     9449     9449] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg3_1] 
+    --- lvid[253] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9449     9449     9449] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[LowerWaterDistributorSeg3_2] 
+    --- lvid[259] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7419     7419     7419] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sTarget_T] 
+    --- lvid[260] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9401     9401     9401] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sWaterTube] 
+    --- lvid[261] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7493     7493     7493] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sChimneySteel] 
+    --- lvid[262] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7454     7454     7454] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sAcrylic_T] 
+    --- lvid[263] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7283     7283     7283] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sBotChimneySSEnclosureLS_PartI_II_III] 
+    --- lvid[264] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6781     6781     6781] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sBotChimneySSEnclosure_PartI_II_III] 
+    --- lvid[265] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8104     8104     8104] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sStrut_0] 
+    --- lvid[266] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     1766     1766     1766] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sStrut_1] 
+    --- lvid[267] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7985     7985     7985] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sStrutBallhead] 
+    --- lvid[268] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6896     6896     6896] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[base_steel] 
+    --- lvid[269] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5225     5225     5225] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[uni1_0] 
+    --- lvid[270] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5247     5247     5247] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[uni1_1] 
+    --- lvid[271] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7444     7444     7444] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[uni_acrylic1] 
+    --- lvid[274] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8043     8043     8043] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860sMask] 
+    --- lvid[275] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7904     7904     7904] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860Tail] 
+    --- lvid[276] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7112     7112     7112] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_plate_solid] 
+    --- lvid[277] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5415     5415     5415] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_outer_edge_solid] 
+    --- lvid[278] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7219     7219     7219] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_inner_edge_solid] 
+    --- lvid[279] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4070     4070     4070] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_inner_ring_solid] 
+    --- lvid[280] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7164     7164     7164] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_dynode_tube_solid] 
+    --- lvid[281] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8382     8382     8382] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_grid_solid] 
+    --- lvid[282] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4989     4989     4989] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_shield_solid] 
+    --- lvid[283] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8127     8127     8127] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_inner_solid_1_4] 
+    --- lvid[284] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8127     8127     8127] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860_PMT_20inch_pmt_solid_1_4] 
+    --- lvid[285] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8965     8965     8965] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[HamamatsuR12860sMask_virtual] 
+    --- lvid[286] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8038     8038     8038] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMTsMask] 
+    --- lvid[287] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7700     7700     7700] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMTTail] 
+    --- lvid[288] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     5695     5695     5695] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMT_PMT_20inch_edge_solid] 
+    --- lvid[289] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8356     8356     8356] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMT_PMT_20inch_plate_solid] 
+    --- lvid[290] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7658     7658     7658] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMT_PMT_20inch_tube_solid] 
+    --- lvid[291] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8615     8615     8615] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMT_PMT_20inch_mcp_solid] 
+    --- lvid[292] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8028     8028     8028] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMT_PMT_20inch_inner_solid_head] 
+    --- lvid[293] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8027     8027     8027] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMT_PMT_20inch_pmt_solid_head] 
+    --- lvid[294] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8971     8971     8971] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[NNVTMCPPMTsMask_virtual] 
+    --- lvid[295] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6922     6922     6922] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_3inch_inner1_solid_ell_helper] 
+    --- lvid[296] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8570     8570     8570] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_3inch_inner2_solid_ell_helper] 
+    --- lvid[297] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8146     8146     8146] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_3inch_body_solid_ell_ell_helper] 
+    --- lvid[298] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9419     9419     9419] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_3inch_cntr_solid] 
+    --- lvid[299] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8176     8176     8176] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_3inch_pmt_solid] 
+    --- lvid[456] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7753     7753     7753] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sInnerWater_T] 
+    --- lvid[457] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7753     7753     7753] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sInnerReflectorInCD_T] 
+    --- lvid[458] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7858     7858     7858] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sOuterWaterInCD_T] 
+    --- lvid[459] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7858     7858     7858] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sOuterReflectorInCD_T] 
+    --- lvid[460] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7947     7947     7947] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[mask_PMT_20inch_vetosMask] 
+    --- lvid[461] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7799     7799     7799] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_20inch_veto_inner_solid_1_2] 
+    --- lvid[462] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7836     7836     7836] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_20inch_veto_pmt_solid_1_2] 
+    --- lvid[463] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9318     9318     9318] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[mask_PMT_20inch_vetosMask_virtual] 
+    --- lvid[464] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     4787     4787     4787] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_8inch_inner1_solid] 
+    --- lvid[465] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     6220     6220     6220] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_8inch_inner2_solid] 
+    --- lvid[466] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7295     7295     7295] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_8inch_body_solid] 
+    --- lvid[467] [F] isect(ALT_RPN,ALT_CBT,STD_CBT)[     7295     7295     7295] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[PMT_8inch_pmt_solid] 
+    --- lvid[468] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9422     9422     9422] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sOuterWaterPool] 
+    --- lvid[469] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     9422     9422     9422] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sPoolLining] 
+    --- lvid[470] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[     8026     8026     8026] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sBottomRock_withLowerRect] 
+    --- lvid[471] [R] isect(ALT_RPN,ALT_CBT,STD_CBT)[    10000    10000    10000] diff(ab,bc,ac,abc)[        0        0        0        0] looks_good [YES] LVN[sWorld] 
+    [CSGFoundry_CreateFromSim_Intersect_Test
+             num_lv[472]
+           LVN_SKIP[-]
+                LVN[ALL]
+                NUM[10000]
+     total_diff_lvs[0]
+     total_skip_tri[240]
+    ]CSGFoundry_CreateFromSim_Intersect_Test
+
+
+
+
+
 
