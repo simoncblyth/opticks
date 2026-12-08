@@ -42,7 +42,8 @@ CUDA_PREFIX=${CUDA_PREFIX:-$cuda_prefix}
 
 #test=Serialize
 #test=Serialize_Import
-test=rpn_0
+#test=rpn_0
+test=swap_left_right
 
 export TEST=${TEST:-$test}
 

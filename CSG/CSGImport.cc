@@ -7,11 +7,12 @@
 
 #include "SSim.hh"
 #include "stree.h"
-#include "snd.hh"
+//#include "snd.hh"
 #include "s_bb.h"
 
 #include "s_RPN.h"
 
+#include "sstr.h"
 #include "ssys.h"
 #include "SLOG.hh"
 
@@ -24,6 +25,8 @@ const plog::Severity CSGImport::LEVEL = SLOG::EnvLevel("CSGImport", "DEBUG" );
 const int CSGImport::LVID = ssys::getenvint("LVID", -1);
 const int CSGImport::NDID = ssys::getenvint("NDID", -1);
 bool CSGImport::DUMP_LISTNODE = ssys::getenvbool(CSGImport__DUMP_LISTNODE) ;
+
+
 
 /**
 CSGImport::CSGImport
@@ -40,10 +43,14 @@ CSGImport::CSGImport( CSGFoundry* fd_ )
     fd(fd_),
     st(nullptr)
 {
+    init();
+}
+
+void CSGImport::init()
+{
     LOG_IF(fatal, fd == nullptr) << " fd(CSGFoundry) required " ;
     assert( fd ) ;
 }
-
 
 
 /**
@@ -487,28 +494,46 @@ RPN node count and node order will be very different from complete binary tree a
 
 CSGPrim* CSGImport::importPrim_RPN(int primIdx, const snode& node )
 {
+    assert(fd->isRPN() && fd->rpn );
+
     int lvid = node.lvid ;
-    const char* name = fd->getMeshName(lvid)  ;
+    const char* lvn = fd->getMeshName(lvid)  ;
     bool strip = true ;
     std::string soname = st->get_lvid_soname(lvid, strip);
 
 
-    const sn* rt = sn::GetLVRoot(lvid);
+    sn* rt = sn::GetLVRoot(lvid);
     assert(rt);
+
+    /**
+    if(strcmp(lvn, "s_EMFsupport_ring1")==0)
+    {
+        std::cerr << "CSGImport::importPrim_RPN DEBUG - ADHOC SWAP_LEFT_RIGHT FOR lvn " << lvn << "\n" ;
+        rt->swap_left_right();
+    }
+    **/
+
+
     int idx_rc = rt->check_idx("CSGImport::importPrim_RPN.check_idx");
 
+
+
     bool dump_LVID = node.lvid == LVID || idx_rc > 0 ;
+    bool dump_LVN = fd->is_dump_lvn(lvn);
+    bool dump = dump_LVID || dump_LVN ;
 
     std::vector<const sn*> nds ;
     rt->postfixorder(nds);   // postfix order is like postorder but with special handling of listnode
     int nn = nds.size();
 
-    if(dump_LVID) std::cout
-        << "[CSGImport::importPrim_RPN.dump_LVID:" << dump_LVID
+    if(dump) std::cout
+        << "[CSGImport::importPrim_RPN"
+        << " dump_LVID:" << dump_LVID
+        << " dump_LVN:" << dump_LVN
         << " node.lvid " << node.lvid
         << " idx_rc " << idx_rc
         << " LVID " << LVID
-        << " name " << ( name ? name : "-" )
+        << " lvn " << ( lvn ? lvn : "-" )
         << " soname " << soname
         << " primIdx " << primIdx
         << " nn " << nn << "(total nodes)"
@@ -519,8 +544,12 @@ CSGPrim* CSGImport::importPrim_RPN(int primIdx, const snode& node )
         ;
 
 
-
     CSGPrim* pr = fd->addPrim( nn );
+    int globalPrimIdx = pr->globalPrimIdx();
+
+    int priIdx  = fd->rpn->add_pri(nn);  // declares that the next nn nodes belong to this prim
+    assert( priIdx == globalPrimIdx);    // should be in lock step
+
 
     pr->setMeshIdx(lvid);
     pr->setPrimIdx(primIdx);  // primIdx within the CSGSolid
@@ -539,18 +568,26 @@ CSGPrim* CSGImport::importPrim_RPN(int primIdx, const snode& node )
         CSGNode* n = importNode(pr->nodeOffset(), partIdx, node, nd ) ;
 
         assert(n);
-        if(root == nullptr) root = n ;   // first node becomes root
+        root = n ;   // last node is root in RPN, unless bare listnode
         if(!n->is_complemented_primitive()) s_bb::IncludeAABB( bb.data(), n->AABB(), out );
     }
 
     pr->setAABB( bb.data() );
     assert( root );
 
-    if(dump_LVID) std::cout
-        << "]CSGImport::importPrim_RPN.dump_LVID:" << dump_LVID
+    if(dump)
+    {
+        std::cout << fd->rpn->desc_pri(priIdx);
+    }
+
+
+    if(dump) std::cout
+        << "]CSGImport::importPrim_RPN"
+        << " dump_LVID:" << dump_LVID
+        << " dump_LVN:" << dump_LVN
         << " node.lvid " << node.lvid
         << " LVID " << LVID
-        << " name " << ( name ? name : "-" )
+        << " lvn " << ( lvn ? lvn : "-" )
         << " soname " << soname
         << std::endl
         ;
@@ -562,10 +599,9 @@ CSGPrim* CSGImport::importPrim_RPN(int primIdx, const snode& node )
 
 
 /**
-CSGImport::importNode (cf CSG_GGeo_Convert::convertNode)
-----------------------------------------------------------
+CSGImport::importNode
+----------------------
 
-Note similarity with the old CSG_GGeo_Convert::convertNode
 
 An assert constrains the *sn* CSG constituent to be from the shape *lvid*
 that is associated with the structural *snode*.

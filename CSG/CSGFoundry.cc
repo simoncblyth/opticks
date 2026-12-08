@@ -119,6 +119,8 @@ const unsigned CSGFoundry::IMAX = 50000 ;
 
 const plog::Severity CSGFoundry::LEVEL = SLOG::EnvLevel("CSGFoundry", "DEBUG" );
 const int CSGFoundry::VERBOSE = ssys::getenvint("VERBOSE", 0);
+const char* CSGFoundry::DUMP_LVN = ssys::getenvvar(CSGFoundry__DUMP_LVN);
+
 
 std::string CSGFoundry::descComp() const
 {
@@ -199,8 +201,15 @@ void CSGFoundry::init()
     inst.reserve(IMAX); // inst added July 2022
 
     smeta::Collect(meta, "CSGFoundry::init");
+
+    if(DUMP_LVN) sstr::Split(DUMP_LVN,',', dump_lvn);
 }
 
+
+bool CSGFoundry::is_dump_lvn(const char* lvn) const
+{
+    return dump_lvn.size() > 0 && sstr::MatchesElem(lvn, dump_lvn ) ;
+}
 
 
 std::string CSGFoundry::brief() const
@@ -3194,11 +3203,7 @@ combinatoric explosion of intersection impl via simplifying assumptions:
 
 * note that CSGPrim are used in both cases - which is a bit confusing
 
-Creation of the alt RPN CSGFoundry currently requires the below envvar with value "RPN"::
-
-   export OPTICKS_CSG_ALT=RPN
-
-That causes CSGFoundry::CreateFromSim to create an additional alternative
+CSGFoundry::CreateFromSim now creates an additional alternative
 CSGFoundry instance with CSGNode serialization ordering changed to RPN instead
 of the normal CBT. Note that this does not only effect the CSGNode
 but also the CSGPrim, which are RPN specific as they must refer to different

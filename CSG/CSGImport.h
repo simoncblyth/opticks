@@ -50,6 +50,7 @@ struct CSG_API CSGImport  // HMM: maybe CSGCreate is a better name ?
     const stree* st ;
 
     CSGImport( CSGFoundry* fd );
+    void init();
 
     void import_();
     void importNames();

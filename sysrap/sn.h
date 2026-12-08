@@ -216,6 +216,7 @@ struct SYSRAP_API sn
     sn*  get_child(int ch) const ;
     sn*  get_left() const ;
     sn*  get_right() const ;
+    void swap_left_right();
 
     int  total_siblings() const ;
     int  child_index( const sn* ch ) ;
@@ -909,6 +910,24 @@ inline sn* sn::get_right() const
     r = right ;
 #endif
     return r ;
+}
+
+
+inline void sn::swap_left_right()
+{
+    std::cerr << "sn::swap_left_right WARNING - THIS WOULD OFTEN CHANGE GEOMETRY - USE FOR TRANSIENT DEBUG ONLY \n" ;
+#ifdef WITH_CHILD
+    assert( child.size() == 2 );
+    sn* l = child[0] ;
+    sn* r = child[1] ;
+    child[0] = r ;
+    child[1] = l ;
+#else
+    sn* l = left ;
+    sn* r = right ;
+    left = r ;
+    right = l ;
+#endif
 }
 
 

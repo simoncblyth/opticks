@@ -126,7 +126,10 @@ struct CSG_API CSGFoundry : public SFoundry
     static CSGFoundry* Load_();
     static CSGFoundry* Load(const char* base, const char* rel=RELDIR );
 
-
+    static constexpr const char* CSGFoundry__DUMP_LVN = "CSGFoundry__DUMP_LVN" ;
+    static const char* DUMP_LVN ;
+    std::vector<std::string> dump_lvn ;
+    bool is_dump_lvn(const char* lvn) const ;
 
 
     static CSGFoundry* INSTANCE ;

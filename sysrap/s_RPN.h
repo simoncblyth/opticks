@@ -7,6 +7,7 @@ s_RPN.h
 **/
 
 #include "sn.h"
+#include "spri.h"
 #include "srpn.h"
 #include "sparm.h"
 #include "sqat4.h"
@@ -108,12 +109,14 @@ struct s_RPN
     sparm* d_parm ;
     qat4*  d_itra ;
 
+    std::vector<spri>   pri ;
     std::vector<srpn>   node ;
     std::vector<sparm>  parm ;
     std::vector<qat4>   itra ;
     std::vector<float4> plan ;   // WIP - HMM would need to get planIdx planNum from q0
     std::vector<int>    lvid ;   // debug only
 
+    int  add_pri( int nn );   // declares the next nn add_node belong to this pri
     void add_node( const sn* nd, const double* v_data );
 
     bool is_empty() const ;
@@ -131,6 +134,8 @@ struct s_RPN
     void load(const char* dir);
 
     std::string desc() const ;
+    std::string desc_pri(int priIdx) const;
+
     void upload();
 #endif
 
@@ -139,6 +144,16 @@ struct s_RPN
 
 #if defined(__CUDACC__) || defined(__CUDABE__)
 #else
+inline int s_RPN::add_pri( int numNode )
+{
+    int priIdx = pri.size();
+    int nodeOffset = node.size();
+    spri pr {priIdx, numNode, nodeOffset } ;
+
+    pri.push_back( pr );
+
+    return priIdx ;
+}
 
 
 inline void s_RPN::add_node(const sn* nd, const double* v_data  )
@@ -241,7 +256,8 @@ inline void s_RPN::load(const char* dir_)
 inline std::string s_RPN::desc() const
 {
     std::stringstream ss;
-    ss << "[s_RPN " ;
+    ss << "[s_RPN.desc " ;
+    ss << " pri:" << pri.size() << "" ;
     ss << " node:" << node.size() << "" ;
     ss << " lvid:" << lvid.size() << "" ;
     ss << " itra:" << itra.size() << "" ;
@@ -259,15 +275,21 @@ inline std::string s_RPN::desc() const
     for(size_t i=0 ; i < parm.size() ; i++) ss << parm[i].desc() << "\n" ;
     ss << "-parm]\n" ;
 
-
-    ss << "]s_RPN\n" ;
+    ss << "]s_RPN.desc\n" ;
     std::string str = ss.str();
     return str ;
 }
 
-
-
-
+inline std::string s_RPN::desc_pri(int priIdx) const
+{
+    const spri& pr = pri[priIdx];
+    std::stringstream ss;
+    ss << "[s_RPN.desc_pri " << pr.desc() << "\n" ;
+    for(int i=pr.nodeOffset ; i < pr.nodeOffset + pr.numNode ; i++) ss << node[i].desc() << " lv " << lvid[i] << "\n" ;
+    ss << "]s_RPN.desc_pri\n" ;
+    std::string str = ss.str();
+    return str ;
+}
 
 
 inline void s_RPN::upload()

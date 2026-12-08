@@ -201,6 +201,7 @@ struct sn_test
 
     static int OrderPrim_();
     static int rpn_0();
+    static int swap_left_right();
 
     static int ALL();
     static int main();
@@ -1100,10 +1101,25 @@ int sn_test::rpn_0()
 
 
     std::cout << "]rpn_0\n" ;
-    return 0 ; 
+    return 0 ;
 }
 
 
+int sn_test::swap_left_right()
+{
+    int it = 0 ;
+    sn* t = manual_tree(it);
+    t->labeltree();
+
+    std::cout << t->render() ;
+
+    t->swap_left_right();
+    t->labeltree();
+
+    std::cout << t->render() ;
+
+    return 0 ;
+}
 
 
 
@@ -1196,6 +1212,7 @@ int sn_test::main()
     else if( strcmp(TEST, "Import")==0)        rc = Import();
     else if( strcmp(TEST, "OrderPrim")==0)     rc = OrderPrim_();
     else if( strcmp(TEST, "rpn_0")==0)         rc = rpn_0();
+    else if( strcmp(TEST, "swap_left_right")==0)    rc = swap_left_right();
     else if( strcmp(TEST, "ALL")==0)           rc = ALL();
 
     return rc ;

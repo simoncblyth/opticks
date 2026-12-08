@@ -38,13 +38,27 @@ mkdir -p $FOLD
 #lvn=uni1_0           # with listnode
 #lvn=sTopRock_domeAir
 #lvn=Waterdistributor_0
-lvn=ALL
+#lvn=ALL
 #lvn=solidXJfixture
+
+#lvn=s_EMFsupport_ring1
+#lvn=s_EMFcoil_holder_ring1_seg1
+#lvn=base_steel
+#lvn=uni_acrylic1
+#lvn=HamamatsuR12860sMask
+#lvn=HamamatsuR12860Tail
+#lvn=HamamatsuR12860_PMT_20inch_inner_solid_1_4
+lvn=NNVTMCPPMTsMask
 
 export LVN=${LVN:-$lvn}
 
 #export LVN_SKIP=Waterdistributor_0,Waterdistributor_1,WaterDistributorPartIIIUnion_Seg1,Waterdistributor_2,Waterdistributor_3
 unset LVN_SKIP
+
+
+export CSGFoundry__DUMP_LVN=$LVN
+#s_EMFsupport_ring1 #,s_EMFcoil_holder_ring1_seg1
+
 
 if [ "$LVN" == "ALL" ]; then
     export NUM=10000

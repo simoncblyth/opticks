@@ -633,6 +633,7 @@ set(HEADERS
 list(APPEND HEADERS
 
 s_RPN.h
+spri.h
 srpn.h
 srpn_error.h
 srpn_tranche.h
