@@ -123,9 +123,11 @@ inline std::string CSGFoundry_CreateFromSim_Intersect_Test::desc() const
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_all()
 {
-    if(!fd)
+    LOG_IF(fatal, !fd)     << "CSGFoundry fd is null" ;
+    LOG_IF(fatal, !fd_alt) << "CSGFoundry fd_alt is null" ;
+    if(!fd || !fd_alt)
     {
-        LOG(fatal) << "CSGFoundry fd is null" ;
+        LOG(fatal) << "ABORT - THIS TEST REQUIRES BOTH STANDARD AND ALT CSGFoundry" ;
         return ;
     }
 
