@@ -5298,20 +5298,45 @@ inline bool stree::is_auto_triangulate( int lvid ) const
 stree::is_triangulate
 ------------------------
 
+WARNING : DEPENDENCE ON ENVVARS MAKES THIS INAPPROPRIATE
+TO CONSULT WHEN RUNNING FROM A LOADED GEOMETRY -
+AS IT IS THE ENVIRONMENT WHEN THE CONVERSION WAS DONE THAT IS RELEVANT
+NOT THE CURRENT ENVIRONMENT THAT IMPACTS THIS
+
+SO MUST QUERY BASED ON THE CONSEQUENCES OF THIS TRI/REM DECISION
+THAT ARE PERSISTED INTO THE SAVED GEOMETRY
+
+
 How the result of stree::is_triangulate is used is spread over
 the geometry handling of sysrap, CSG and CSGOptiX packages.
 Relevant methods/fields include:
 
+
+stree:nds
+    vector of all structural snode (equivalent to Geant4 PV) - both global and factored
+
+stree:nds[repeat_index>0]
+    subset of the structural snode which are instanced into factor snode
+
+stree:nds[repeat_index=0]
+    subset of the structural snode which are insufficiently repeated to be instanced
+
+    * these global nodes are split into (snode)tri and (snode)rem
+      by stree::factorize/stree::collectGlobalNodes based on stree::is_triangulate
+
 stree::tri
-    vector of snode : subset of nds which are triangulated (currently only global, non-instanced nodes)
-    (tri vector is populated by stree::factorize/stree::collectGlobalNodes, based on stree::is_triangulate)
+    vector of global[repeat_index=0] snode : which are to use triangulated geom
 
 stree::rem
-    vector of snode : subset of nds which are remainder nodes : left following factorization
-    (rem vector is populated by stree::factorize/stree::collectGlobalNodes, based on stree::is_triangulate)
+    vector of global[repeat_index=0] snode : which are to use analytic geom
 
-stree::get_ridx_type
-    returns 'R' 'F' or 'T' (depending on get_num_remainder (always 1), get_num_factor, get_num_triangulated (0 or 1))
+
+how (snode)tri + (snode)rem propagate into CSGFoundry
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+stree::get_ridx_type(int ridx)
+    returns 'R' 'F' or 'T' (depending on get_num_remainder (always 1), get_num_factor(for JUNO ~8), get_num_triangulated (0 or 1))
 
     'R' analytic global solid
     'T' triangulated global solid
@@ -6223,6 +6248,10 @@ Supported fields:
   |  'L'    |  nd.lvid     |  get_repeat_lvid  |
   +---------+--------------+-------------------+
 
+
+Q: triangulated ridx is tacked on the end, does this work for those ?
+
+
 **/
 
 inline void stree::get_repeat_field(std::vector<int>& result, char q_field , int q_repeat_index, int q_repeat_ordinal ) const
@@ -6277,11 +6306,11 @@ inline void stree::get_repeat_field(std::vector<int>& result, char q_field , int
 }
 
 
-inline void stree::get_repeat_lvid(std::vector<int>& lvids, int q_repeat_index, int q_repeat_ordinal ) const
+inline void stree::get_repeat_lvid(std::vector<int>& lvids, int q_repeat_index, int q_repeat_ordinal ) const // ordinal default of -2 means all ordinal
 {
     get_repeat_field(lvids, 'L', q_repeat_index, q_repeat_ordinal );
 }
-inline void stree::get_repeat_nidx(std::vector<int>& nidxs, int q_repeat_index, int q_repeat_ordinal ) const
+inline void stree::get_repeat_nidx(std::vector<int>& nidxs, int q_repeat_index, int q_repeat_ordinal ) const // ordinal default of -2 means all ordinal
 {
     get_repeat_field(nidxs, 'I', q_repeat_index, q_repeat_ordinal );
 }
@@ -6304,11 +6333,11 @@ not handle the rem and tri nodes.
 
 ::
 
-   TEST=get_repeat_node ~/o/sysrap/tests/stree_load_test.sh
+   TEST=desc_repeat_nodes ~/o/sysrap/tests/stree_load_test.sh
 
-   TEST=get_repeat_node RIDX=1 RORD=10 ~/o/sysrap/tests/stree_load_test.sh run
+   TEST=desc_repeat_node RIDX=1 RORD=10 ~/o/sysrap/tests/stree_load_test.sh run
 
-   TEST=get_repeat_node RIDX=9 RORD=0 ~/o/sysrap/tests/stree_load_test.sh run
+   TEST=desc_repeat_node RIDX=9 RORD=0 ~/o/sysrap/tests/stree_load_test.sh run
 
 **/
 
@@ -6330,7 +6359,7 @@ Dump structural volumes (snode) of the ordinal-th occurrence of q_repeat_index (
 collecting unique lvid from all nodes. Then for each unique lvid dump the csg nodes (sn).
 This enables for example the CSG shapes within a particular compound solid to be checked.::
 
-    TEST=get_repeat_node RIDX=9 ~/o/sysrap/tests/stree_load_test.sh
+    TEST=desc_repeat_node RIDX=9 ~/o/sysrap/tests/stree_load_test.sh
 
 **/
 
@@ -6375,19 +6404,58 @@ inline std::string stree::desc_repeat_node(int q_repeat_index, int q_repeat_ordi
 }
 
 
+/**
+stree::desc_repeat_nodes
+-------------------------
+
+Observe the tacked on triangulated 'T' ridx reporting zero nodes.
+That reflects that those really comes from ridx:0 (global nodes)
+which are artificially promoted up to the last ridx for convenience.
+
+::
+
+    stree::desc_repeat_nodes num_remainder 1 num_factor 11 num_triangulated 1 num_ridx 13
+     q_ridx   0 ridx_type R num_nodes     3474
+     q_ridx   1 ridx_type F num_nodes   128000
+     q_ridx   2 ridx_type F num_nodes   113913
+     q_ridx   3 ridx_type F num_nodes    59268
+     q_ridx   4 ridx_type F num_nodes     9596
+     q_ridx   5 ridx_type F num_nodes     2400
+     q_ridx   6 ridx_type F num_nodes      590
+     q_ridx   7 ridx_type F num_nodes      590
+     q_ridx   8 ridx_type F num_nodes     1770
+     q_ridx   9 ridx_type F num_nodes    64480
+     q_ridx  10 ridx_type F num_nodes      370
+     q_ridx  11 ridx_type F num_nodes     2118
+     q_ridx  12 ridx_type T num_nodes        0
+                        total       386569
+                        remainder     3474
+                total - remainder   383095
+
+
+**/
+
+
 inline std::string stree::desc_repeat_nodes() const
 {
-    int num_factor = factor.size();
+    int num_remainder = get_num_remainder();
+    int num_factor = get_num_factor();
+    int num_triangulated = get_num_triangulated();
+    int num_ridx = get_num_ridx();
+
     std::stringstream ss ;
     ss << "stree::desc_repeat_nodes"
+       << " num_remainder " << num_remainder
        << " num_factor " << num_factor
+       << " num_triangulated " << num_triangulated
+       << " num_ridx " << num_ridx
        << std::endl
        ;
 
     int total = 0 ;
     int remainder = 0 ;
 
-    for(int i=0 ; i < num_factor + 1 ; i++)   // NB num_factor+1 : remainder in i=0
+    for(int i=0 ; i < num_ridx ; i++)   // NB num_factor+1 : remainder in i=0
     {
         int q_ridx = i ;
         std::vector<int> nidxs ;
@@ -6396,9 +6464,12 @@ inline std::string stree::desc_repeat_nodes() const
         int num_nodes = nidxs.size() ;
         if(q_ridx == 0) remainder = num_nodes ;
 
+        char ridx_type = get_ridx_type(q_ridx);
+
         total += num_nodes ;
         ss
             << " q_ridx " << std::setw(3) << q_ridx
+            << " ridx_type " << std::setw(1) << ridx_type
             << " num_nodes " << std::setw(8) << num_nodes
             << std::endl
             ;

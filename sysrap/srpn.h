@@ -38,7 +38,7 @@ index as it goes.
 #include <iostream>
 #include <iomanip>
 #include <sstream>
-#include "OpticksCSG.h"  // will switch to this as standard in future
+#include "OpticksCSG.h"
 
 #endif
 

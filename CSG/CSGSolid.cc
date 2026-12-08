@@ -17,6 +17,12 @@
 const plog::Severity CSGSolid::LEVEL = SLOG::EnvLevel("CSGSolid", "DEBUG") ;
 
 
+
+
+
+
+
+
 bool CSGSolid::IsDiff( const CSGSolid& a , const CSGSolid& b ) // static
 {
     return false ;
@@ -58,6 +64,31 @@ std::string CSGSolid::desc() const
     std::string s = ss.str();
     return s ;
 }
+
+
+int CSGSolid::getNumPrim() const
+{
+    return numPrim ;
+}
+int CSGSolid::getPrimOffset() const
+{
+    return primOffset ;
+}
+bool CSGSolid::containsPrim( unsigned globalPrimIdx ) const
+{
+    unsigned gpi_min = primOffset ;
+    unsigned gpi_max = primOffset + numPrim - 1 ;
+    return globalPrimIdx >= gpi_min && globalPrimIdx <= gpi_max ;
+}
+
+
+
+
+
+
+
+
+
 
 const char* CSGSolid::getLabel() const
 {

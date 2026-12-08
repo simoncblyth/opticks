@@ -45,24 +45,28 @@ is unable to handle asserts will typically be triggered with errors and backtrac
     #38 0x00007f2d2ffb692e in G4RunManager::InitializeGeometry() () from /cvmfs/juno.ihep.ac.cn/el9_amd64_gcc11/Release/J25.7.2/ExternalLibs/Geant4/10.04.p02.juno/lib64/libG4run.so
 
 
-In order to get the geometry persisted for investigation it will often be necessary to add envvar exclusions that 
+In order to get the geometry persisted for investigation it will often be necessary to add envvar exclusions that
 avoid the triggered asserts and set those envvars in the script that configures the options for geometry conversion
 eg Examples/Tutorial/share/opticks_juno.sh with the block::
 
    ######## CHANGES FOR EMFCoils #########################################
    export OJ_INITIALIZE_TUT_DETSIM_OPTION=--emf-coils-system
-   export U4Polycone__ENABLE_PHICUT=1 
+   export U4Polycone__ENABLE_PHICUT=1
    export sn__PhiCut_PACMAN_ALLOWED=1
    #######################################################################
 
 
-Where is the tri/ana decision made ? 
+Where is the tri/ana decision made ?
 --------------------------------------
 
 All solids have triangulated versions created at translation but
 configuration is needed to select the use of the triangles. There is
 also some automation of switching to tri for solids that contain G4Torus
 for example.
+
+
+triangulation decision at tree level
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 stree.h::
 
@@ -73,22 +77,219 @@ stree.h::
      653     bool        is_triangulate(int lvid) const ;  // OR of the above
 
 
-Added "phicut,halfspace" to the auto triangulate default::
+::
 
-    inline bool stree::is_auto_triangulate( int lvid ) const
-    {
-        const sn* root = sn::GetLVRoot(lvid);
-        assert( root );
+    5260 /**
+    5261 stree::is_force_triangulate
+    5262 ----------------------------
+    5263 **/
+    5264
+    5265
+    5266 inline bool stree::is_force_triangulate( int lvid ) const
+    5267 {
+    5268     return slist::Contains( force_triangulate_lvid, lvid );
+    5269 }
+    5270
+    5271 /**
+    5272 stree::is_auto_triangulate
+    5273 ----------------------------
+    5274
+    5275 WIP: to reproduce the manual list of lvid also need to judge
+    5276 based on the CSG complexity, depth etc.. even with supported
+    5277 nodes
+    5278
+    5279 **/
+    5280
+    5281
+    5282 inline bool stree::is_auto_triangulate( int lvid ) const
+    5283 {
+    5284     const sn* root = sn::GetLVRoot(lvid);
+    5285     assert( root );
+    5286
+    5287     const char* names = "torus,notsupported,cutcylinder,phicut,halfspace" ;
+    5288     const char* NAMES = ssys::getenvvar(stree__is_auto_triangulate_NAMES, names);
+    5289     std::vector<int> tcq ;
+    5290     CSG::TypeCodeVec(tcq, NAMES, ',');
+    5291     int minsubdepth = 0;  // 0:entire tree
+    5292     int count = root->typecodes_count(tcq, minsubdepth );
+    5293     return count > 0 ;
+    5294 }
+    5295
 
-        const char* names = "torus,notsupported,cutcylinder,phicut,halfspace" ;
-        const char* NAMES = ssys::getenvvar(stree__is_auto_triangulate_NAMES, names);
-        std::vector<int> tcq ;
-        CSG::TypeCodeVec(tcq, NAMES, ','); 
-        int minsubdepth = 0; 
-        int count = root->typecodes_count(tcq, minsubdepth );
-        return count > 0 ;
-    }
 
+    5297 /**
+    5298 stree::is_triangulate
+    5299 ------------------------
+    5300
+    5301 How the result of stree::is_triangulate is used is spread over
+    5302 the geometry handling of sysrap, CSG and CSGOptiX packages.
+    5303 Relevant methods/fields include:
+    5304
+    5305 stree::tri
+    5306     vector of snode : subset of nds which are triangulated (currently only global, non-instanced nodes)
+    5307     (tri vector is populated by stree::factorize/stree::collectGlobalNodes, based on stree::is_triangulate)
+    5308
+    5309 stree::rem
+    5310     vector of snode : subset of nds which are remainder nodes : left following factorization
+    5311     (rem vector is populated by stree::factorize/stree::collectGlobalNodes, based on stree::is_triangulate)
+    5312
+    5313 stree::get_ridx_type
+    5314     returns 'R' 'F' or 'T' (depending on get_num_remainder (always 1), get_num_factor, get_num_triangulated (0 or 1))
+    5315
+    5316     'R' analytic global solid
+    5317     'T' triangulated global solid
+    5318     'F' analytic factor solid
+    5319     ## NB no 'Q' for triangulated factor solid : NOT YET IMPLEMENTED
+    5320
+    5321
+    5322 void CSGSolid::setIntent(char _intent)
+    5323    invoked by the below importers, where _intent is one of::
+    5324
+    5325 CSGImport::importSolid
+    5326 CSGImport::importSolidGlobal
+    5327 CSGImport::importSolidFactor
+    5328
+    5329 CSGFoundry::isSolidTrimesh
+    5330    returns true when CSGFoundry::getSolidIntent yields 'T' ... this is
+    5331    used extensively by the below CSGOptiX methods to setup the GPU geometry
+    5332
+    5333 CSGOptiX/SBT::createGAS
+    5334    depending on CSGFoundry::isSolidTrimesh switches between the mesh and analytic buildInput
+    5335    passed to SOPTIX_Accel::Create
+    5336
+    5337 CSGOptiX/SBT::createHitgroup
+    5338
+    5339
+    5340 In order to dump the triangulation status, need to dump the compound CSGSolid
+    5341
+    5342 **/
+    5343
+    5344
+    5345 inline bool stree::is_triangulate( int lvid ) const
+    5346 {
+    5347     return is_force_triangulate(lvid) || is_auto_triangulate(lvid);
+    5348 }
+
+
+
+Where is_triangulate is used
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+::
+
+    [lo] A[blyth@localhost opticks]$ opticks-f is_triangulate
+    ./sysrap/stree.h:    bool        is_triangulate(int lvid) const ;  // OR of the above
+    ./sysrap/stree.h:        bool it = is_triangulate(lvid) ;
+    ./sysrap/stree.h:            << " is_triangulate " << ( it ? "YES" : "NO " )
+    ./sysrap/stree.h:        bool it = is_triangulate(lvid) ;
+    ./sysrap/stree.h:            << " is_triangulate " << ( it ? "YES" : "NO " )
+    ./sysrap/stree.h:stree::is_triangulate
+    ./sysrap/stree.h:How the result of stree::is_triangulate is used is spread over
+    ./sysrap/stree.h:    (tri vector is populated by stree::factorize/stree::collectGlobalNodes, based on stree::is_triangulate)
+    ./sysrap/stree.h:    (rem vector is populated by stree::factorize/stree::collectGlobalNodes, based on stree::is_triangulate)
+    ./sysrap/stree.h:inline bool stree::is_triangulate( int lvid ) const
+    ./sysrap/stree.h:        bool do_triangulate = is_triangulate(nd.lvid) ;
+
+
+
+do_triangulate decision dictates how the global (snode)nds[.repeat_index=0] are split into (snode)tri and (snode)rem vectors
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+::
+
+    5752 inline void stree::collectGlobalNodes()
+    5753 {
+    5754     assert( rem.size() == 0u );
+    5755     assert( tri.size() == 0u );
+    5756
+    5757     for(int nidx=0 ; nidx < int(nds.size()) ; nidx++)
+    5758     {
+    5759         const snode& nd = nds[nidx] ;
+    5760         assert( nd.index == nidx );
+    5761         bool do_triangulate = is_triangulate(nd.lvid) ;
+    5762         bool do_triangulate_non_global = nd.repeat_index > 0 && do_triangulate ;
+    5763
+    5764         if( do_triangulate_non_global ) std::cerr
+    5765             << "stree::collectGlobalNodes"
+    5766             << " nidx " << nidx
+    5767             << " nd.lvid " << nd.lvid
+    5768             << " soname[nd.lvid] " << soname[nd.lvid]
+    5769             << " do_triangulate " << ( do_triangulate ? "YES" : "NO " )
+    5770             << " do_triangulate_non_global " << ( do_triangulate_non_global ? "YES" : "NO " )
+    5771             << "\n"
+    5772             ;
+    5773
+    5774
+    5775         if( nd.repeat_index == 0 )
+    5776         {
+    5777             std::vector<snode>& dst = do_triangulate ? tri : rem  ;
+    5778             dst.push_back(nd) ;
+    5779         }
+    5780         else
+    5781         {
+    5782
+    5783             assert( do_triangulate == false && "triangulate solid is currently only supported for remainder nodes" );
+    5784             // HMM: FOR TRI FACTOR NODES NEED TO OPERATE WITH THE SUBTREES : AS ALL OF THE FUTURE CSGSolid
+    5785             // HAS TO BE TRI TOGETHER : SO CAN DO NOTHING HERE
+    5786         }
+    5787     }
+    5788     if(level>0) std::cout
+    5789        << "stree::collectGlobalNodes "
+    5790        << descNodes()
+    5791        << descForceTriangulateLVID()
+    5792        << std::endl
+    5793        ;
+    5794 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+How to inspect triangulation info for a persisted geometry
+-----------------------------------------------------------
+
+::
+
+    [lo] A[blyth@localhost SSim]$ GEOM st
+    cd /home/blyth/junosw/InstallArea/Release_g411_main/.opticks/GEOM/J26_4_1_opticks_Release_g411/CSGFoundry/SSim/stree
+
+
+    [lo] A[blyth@localhost stree]$ head -20 desc/solids.txt
+    [stree::desc_solids num_soname 472
+     lvid   0 is_force_triangulate NO  is_auto_triangulate NO  is_triangulate NO  soname[lvid]                                             sTopRock_domeAir sn::rbrief
+      0 : sn::brief tc    2 cm  0 lv   0 xf Y pa N bb N pt N nc  2 dp  0 tg in bb.desc -
+      1 : sn::brief tc  105 cm  0 lv   0 xf Y pa Y bb Y pt Y nc  0 dp  1 tg cy bb.desc [-26760.000,-26760.000,-28125.000, 26760.000, 26760.000, 28125.000]
+      1 : sn::brief tc  110 cm  1 lv   0 xf Y pa Y bb Y pt Y nc  0 dp  1 tg bo bb.desc [-37520.000,-53520.000,-38125.000, 37520.000, 53520.000, 38125.000]
+
+     lvid   1 is_force_triangulate NO  is_auto_triangulate NO  is_triangulate NO  soname[lvid]                                      sTopRock_dome_plusUpper sn::rbrief
+      0 : sn::brief tc    1 cm  0 lv   1 xf Y pa N bb N pt N nc  2 dp  0 tg un bb.desc -
+      1 : sn::brief tc    2 cm  0 lv   1 xf Y pa N bb N pt Y nc  2 dp  1 tg in bb.desc -
+      2 : sn::brief tc  105 cm  0 lv   1 xf Y pa Y bb Y pt Y nc  0 dp  2 tg cy bb.desc [-36760.000,-36760.000,-38125.000, 36760.000, 36760.000, 38125.000]
+      2 : sn::brief tc  110 cm  1 lv   1 xf Y pa Y bb Y pt Y nc  0 dp  2 tg bo bb.desc [-47520.000,-73520.000,-39125.000, 47520.000, 73520.000, 39125.000]
+      1 : sn::brief tc  110 cm  0 lv   1 xf Y pa Y bb Y pt Y nc  0 dp  1 tg bo bb.desc [ -2750.000,-54550.000,-15000.000,  2750.000, 54550.000, 15000.000]
+
+     lvid   2 is_force_triangulate NO  is_auto_triangulate NO  is_triangulate NO  soname[lvid]                                                 sDomeRockBox sn::rbrief
+      0 : sn::brief tc  110 cm  0 lv   2 xf Y pa Y bb Y pt N nc  0 dp  0 tg bo bb.desc [-38125.000,-34500.000,-13000.000, 38125.000, 34500.000, 13000.000]
+
+     lvid   3 is_force_triangulate NO  is_auto_triangulate NO  is_triangulate NO  soname[lvid]                                                 PoolCoversub sn::rbrief
+      0 : sn::brief tc    2 cm  0 lv   3 xf Y pa N bb N pt N nc  2 dp  0 tg in bb.desc -
+      1 : sn::brief tc  105 cm  0 lv   3 xf Y pa Y bb Y pt Y nc  0 dp  1 tg cy bb.desc [-21800.000,-21800.000,    -2.000, 21800.000, 21800.000,     2.000]
+      1 : sn::brief tc  105 cm  1 lv   3 xf Y pa Y bb Y pt Y nc  0 dp  1 tg cy bb.desc [  -750.000,  -750.000,    -4.000,   750.000,   750.000,     4.000]
 
 
 

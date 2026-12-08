@@ -56,6 +56,7 @@ CreateFromSim now creates an alternative foundry when the below envvar is define
 #include <array>
 #include <vector>
 #include <set>
+#include <map>
 #include <algorithm>
 #include <cstring>
 #include <csignal>
@@ -2061,7 +2062,7 @@ int CSGFoundry::addPrim_solidLocalPrimIdx() const
 CSGFoundry::addPrim
 ---------------------
 
-Canonically invoked by CSGImport::importPrim
+Canonically invoked by CSGImport::importPrim_CBT and CSGImport::importPrim_RPN
 
 Offsets counts for  node, tran and plan are
 persisted into the CSGPrim.
@@ -2085,7 +2086,7 @@ CSGPrim* CSGFoundry::addPrim(int num_node, int nodeOffset_ )
     unsigned primOffset = last_added_solid->primOffset ;
     unsigned numPrim    = last_added_solid->numPrim ;
 
-    unsigned globalPrimIdx = prim.size();
+    unsigned globalPrimIdx = prim.size();   // index of added prim within this CSGFoundry
     unsigned localPrimIdx = globalPrimIdx - primOffset ;   // index of added prim within the currently "open" solid
     int nodeOffset = nodeOffset_ < 0 ? int(node.size()) : nodeOffset_ ;
 
@@ -2134,6 +2135,77 @@ CSGPrim* CSGFoundry::addPrim(int num_node, int nodeOffset_ )
 
     return last_added_prim  ;
 }
+
+
+
+const CSGSolid* CSGFoundry::findSolidWithPrim( const CSGPrim* pr ) const
+{
+    unsigned globalPrimIdx = pr->globalPrimIdx();
+    return findSolidWithPrim_( globalPrimIdx );
+}
+
+const CSGSolid* CSGFoundry::findSolidWithPrim_( unsigned globalPrimIdx ) const
+{
+    unsigned num_solids = getNumSolid();
+    const CSGSolid* match = nullptr ;
+    unsigned match_count = 0 ;
+    for(unsigned i=0 ; i < num_solids ; i++)
+    {
+        const CSGSolid* solid = getSolid(i);
+        if(solid->containsPrim(globalPrimIdx))
+        {
+             match = solid ;
+             match_count += 1 ;
+        }
+    }
+
+    LOG_IF(fatal, match_count != 1 )
+        << " globalPrimIdx " << globalPrimIdx
+        << " match_count " << match_count
+        << " match " << ( match ? match->desc() : "-" )
+        ;
+
+    return match_count == 1 ? match : nullptr ;
+}
+
+std::string CSGFoundry::desc_findSolidWithPrim() const
+{
+    int numPrim = getNumPrim() ;
+    std::stringstream ss ;
+    ss << "[CSGFoundry::desc_findSolidWithPrim numPrim " << numPrim << " CSGMode " << getCSGMode() << "\n"  ;
+    const CSGSolid* so_transition = nullptr ;
+
+    std::map<char, int> intent_count = {} ;
+
+    for(int i=0 ; i < numPrim ; i++)
+    {
+        int primIdx = i ;
+        const CSGPrim* pr = getPrim(primIdx);
+        const CSGSolid* so = findSolidWithPrim(pr);
+        assert(so);
+        char intent = so->getIntent();
+        assert( intent == 'R' || intent == 'F' || intent == 'T' );
+        intent_count[intent] += 1 ;
+
+        if( so != so_transition ) // only dump at transitions between solids
+        {
+            ss << " primIdx " << std::setw(6) << primIdx << " so " << so->desc() << "\n" ;
+            so_transition = so ;
+        }
+    }
+    ss << "]CSGFoundry::desc_findSolidWithPrim"
+       << " numPrim " << numPrim
+       << " R " << intent_count['R']
+       << " F " << intent_count['F']
+       << " T " << intent_count['T']
+       << " R+F+T " << ( intent_count['R'] + intent_count['F'] + intent_count['T'] )
+       << "\n"
+       ;
+    std::string str = ss.str() ;
+    return str ;
+}
+
+
 
 
 /**
@@ -3138,15 +3210,17 @@ with RPN intersection algorithms and srpn.h nodes.
 
 CSGFoundry* CSGFoundry::CreateFromSim() // static
 {
-    const char* csg_alt = SGeoConfig::CSGAlt();
-    LOG(LEVEL) << "[ csg_alt " << ( csg_alt ? csg_alt : "-" ) ;
+    //const char* csg_alt = SGeoConfig::CSGAlt();
+    //LOG(LEVEL) << "[ csg_alt " << ( csg_alt ? csg_alt : "-" ) ;
 
-    CSGFoundry* fd     = CreateFromSim_(nullptr);
-    CSGFoundry* fd_alt = csg_alt ? CreateFromSim_(csg_alt) : nullptr ;
-    fd->setAlt(fd_alt);
+    LOG(LEVEL) << "[" ;
+
+    CSGFoundry* fd_cbt = CreateFromSim_("CBT");
+    CSGFoundry* fd_rpn = CreateFromSim_("RPN");
+    fd_cbt->setAlt(fd_rpn);
 
     LOG(LEVEL) << "]" ;
-    return fd ;
+    return fd_cbt ;
 }
 
 /**
@@ -3158,11 +3232,12 @@ Instanciation grabs the (SSim)sim instance
 **/
 
 
-CSGFoundry* CSGFoundry::CreateFromSim_(const char* csg_alt) // static
+CSGFoundry* CSGFoundry::CreateFromSim_(const char* csg_mode) // static
 {
+    assert(csg_mode);
     assert(SSim::Get() != nullptr);
     CSGFoundry* fd = new CSGFoundry ;
-    if(csg_alt) fd->setMode(csg_alt);
+    fd->setCSGMode(csg_mode);
     CSGImport*  im = new CSGImport(fd);
     im->import_();
     return fd ;
@@ -3721,19 +3796,19 @@ CSGFoundry* CSGFoundry::getAlt() const
 }
 
 /**
-CSGFoundry::setMode
----------------------
+CSGFoundry::setCSGMode
+---------------------------------
 
 This is invoked on fd_alt from CSGFoundry::CreateFromSim
 
 **/
 
 
-void CSGFoundry::setMode(const char* mode_ )
+void CSGFoundry::setCSGMode(const char* mode_ )
 {
     mode = mode_ ? strdup(mode_) : nullptr ;
 }
-const char* CSGFoundry::getMode() const
+const char* CSGFoundry::getCSGMode() const
 {
     return mode ;
 }
@@ -3742,6 +3817,16 @@ bool CSGFoundry::isRPN() const
 {
     return mode && 0 == strcmp(mode, "RPN") ;
 }
+
+bool CSGFoundry::isCBT() const
+{
+    return mode && 0 == strcmp(mode, "CBT") ;
+}
+
+
+
+
+
 
 
 

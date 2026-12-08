@@ -82,12 +82,9 @@ void CSGImport::importNames()
 CSGImport::importSolid : "Solid" means compound Solid
 ----------------------------------------------------------------
 
-Following prior CSG_GGeo_Convert::convertAllSolid
-
-CSG_GGeo_Convert::convertSolid
-   shows that need to start from top level of the compound solids
-   to fit in with the inflexible, having to declare everything ahead,
-   way of populating CSGFoundry
+ridx type ordering with ridx index is typically : RFFFFFFFFFFFT
+with global analytic 'R' first and global triangulated 'T' last
+and the analytic factor 'F' in the middle.
 
 **/
 
@@ -99,9 +96,10 @@ void CSGImport::importSolid()
         char ridx_type = st->get_ridx_type(ridx) ;
         switch(ridx_type)
         {
-            case 'R': importSolidGlobal( ridx, ridx_type ) ; break ;   // remainder
-            case 'T': importSolidGlobal( ridx, ridx_type ) ; break ;   // triangulate
-            case 'F': importSolidFactor( ridx, ridx_type ) ; break ;   // factor
+            case 'R': importSolidGlobal( ridx, ridx_type ) ; break ;   // remainder analytic
+            case 'F': importSolidFactor( ridx, ridx_type ) ; break ;   // factor analytic
+          //case 'Q': importSolidFactor( ridx, ridx_type ) ; break ;   // triangulated instanced - NOT IMPLEMENTED
+            case 'T': importSolidGlobal( ridx, ridx_type ) ; break ;   // triangulated global
         }
     }
 }
@@ -141,7 +139,7 @@ CSGSolid* CSGImport::importSolidRemainder_OLD(int ridx, const char* rlabel)
     {
         int primIdx = i ;  // primIdx within the CSGSolid
         const snode& node = st->rem[primIdx] ;
-        CSGPrim* pr = fd->isRPN() ? importPrim_RPN(primIdx, node) : importPrim( primIdx, node ) ;
+        CSGPrim* pr = fd->isRPN() ? importPrim_RPN(primIdx, node) : importPrim_CBT( primIdx, node ) ;
         assert( pr );
         s_bb::IncludeAABB( bb.data(), pr->AABB() );
     }
@@ -157,6 +155,11 @@ CSGImport::importSolidGlobal
 Generalizes the old CSGImport::importSolidRemainder to source the
 stree level snode from either *rem* or *tri* depending on the
 ridx_type returned by stree::get_ridx_type
+
+Note that all CSGPrim within the CSGSolid have the same intent,
+so can lookup the intent of a CSGPrim from the globalPrimIdx
+by finding the corresponding solid.
+Added CSGFoundry::findSolidWithPrim to do this.
 
 **/
 
@@ -188,7 +191,7 @@ CSGSolid* CSGImport::importSolidGlobal(int ridx, char ridx_type )
     {
         int primIdx = i ;  // primIdx within the CSGSolid
         const snode& node = (*src)[primIdx] ;
-        CSGPrim* pr = fd->isRPN() ? importPrim_RPN(primIdx, node) : importPrim( primIdx, node ) ;
+        CSGPrim* pr = fd->isRPN() ? importPrim_RPN(primIdx, node) : importPrim_CBT( primIdx, node ) ;
         assert( pr );
         s_bb::IncludeAABB( bb.data(), pr->AABB() );
     }
@@ -260,7 +263,7 @@ CSGSolid* CSGImport::importSolidFactor(int ridx, char ridx_type )
         int primIdx = i ;  // primIdx within the CSGSolid
         const snode& node = nodes[primIdx] ;   // structural node
 
-        CSGPrim* pr = fd->isRPN() ? importPrim_RPN(primIdx, node) : importPrim( primIdx, node );
+        CSGPrim* pr = fd->isRPN() ? importPrim_RPN(primIdx, node) : importPrim_CBT( primIdx, node );
         assert( pr );
         pr->setRepeatIdx(ridx);
 
@@ -275,8 +278,8 @@ CSGSolid* CSGImport::importSolidFactor(int ridx, char ridx_type )
 
 
 /**
-CSGImport::importPrim
-----------------------
+CSGImport::importPrim_CBT
+--------------------------
 
 Converting *sn/scsg* n-ary tree with compounds (eg multiunion and polycone)
 into the CSGNode serialized binary tree with list node constituents appended using
@@ -302,7 +305,7 @@ WIP:LISTNODE
 **/
 
 
-CSGPrim* CSGImport::importPrim(int primIdx, const snode& node )
+CSGPrim* CSGImport::importPrim_CBT(int primIdx, const snode& node )
 {
     int lvid = node.lvid ;
     const char* name = fd->getMeshName(lvid)  ;
@@ -312,7 +315,7 @@ CSGPrim* CSGImport::importPrim(int primIdx, const snode& node )
 
     const sn* rt = sn::GetLVRoot(lvid);
     assert(rt);
-    int idx_rc = rt->check_idx("CSGImport::importPrim.check_idx");
+    int idx_rc = rt->check_idx("CSGImport::importPrim_CBT.check_idx");
 
     // 1. get the binary tree nodes into complete binary tree vector (excluding the subs of any listnode)
 
@@ -332,7 +335,7 @@ CSGPrim* CSGImport::importPrim(int primIdx, const snode& node )
 
     bool dump_LVID = node.lvid == LVID || dump_LN || idx_rc > 0 ;
     if(dump_LVID) std::cout
-        << "[CSGImport::importPrim.dump_LVID:" << dump_LVID
+        << "[CSGImport::importPrim_CBT.dump_LVID:" << dump_LVID
         << " dump_LN " << dump_LN
         << " node.lvid " << node.lvid
         << " idx_rc " << idx_rc
@@ -351,7 +354,7 @@ CSGPrim* CSGImport::importPrim(int primIdx, const snode& node )
         ;
 
     if(dump_LVID && dump_LN ) std::cout
-        << ".CSGImport::importPrim dumping as ln > 0 : solid contains listnode"
+        << ".CSGImport::importPrim_CBT dumping as ln > 0 : solid contains listnode"
         << std::endl
         ;
 
@@ -458,7 +461,7 @@ CSGPrim* CSGImport::importPrim(int primIdx, const snode& node )
         ;
 
     if(dump_LVID) std::cout
-        << "]CSGImport::importPrim.dump_LVID:" << dump_LVID
+        << "]CSGImport::importPrim_CBT.dump_LVID:" << dump_LVID
         << " node.lvid " << node.lvid
         << " LVID " << LVID
         << " name " << ( name ? name : "-" )

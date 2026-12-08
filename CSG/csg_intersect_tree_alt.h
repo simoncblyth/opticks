@@ -469,7 +469,8 @@ void intersect_tree_alt<CSGNode_traits>(
     float propagate_epsilon = 0.0001f ;  // ?
     int ierr = 0 ;
 
-    LUT lut ;
+    //LUT lut ;
+
     Tranche tr ;
     tr.curr = -1 ;
 
@@ -681,7 +682,18 @@ void intersect_tree_alt<CSGNode_traits>(
                     leftIsCloser = false ;
                 }
 
-                int ctrl = lut.lookup( typecode , l_state, r_state, leftIsCloser ) ;
+
+
+                //int ctrl = lut.lookup( typecode , l_state, r_state, leftIsCloser ) ;
+
+                int ctrl = leftIsCloser ?
+                                           Kensler_LUT::lookup<true>(  typecode , l_state, r_state )
+                                        :
+                                           Kensler_LUT::lookup<false>( typecode , l_state, r_state )
+                                        ;
+
+
+
 
 #ifdef DEBUG
                 printf("// %3d : stack peeking : left %d right %d (stackIdx)  %15s  l:%5s %10.4f    r:%5s %10.4f     leftIsCloser %d -> %s \n",

@@ -63,6 +63,8 @@ struct CSG_API CSGSolid   // Composite shape
     char getIntent() const ;  // 'R' 'F' 'T'   used for forced triangulation
     void setIntent(char _intent);
 
+
+
     static void CopyIntent( CSGSolid* d,  const CSGSolid* s );
 
     static bool IsDiff( const CSGSolid& a , const CSGSolid& b );
@@ -75,6 +77,10 @@ struct CSG_API CSGSolid   // Composite shape
     static std::string MakeLabel(char typ0, unsigned idx0, char typ1, unsigned idx1 );
     static std::string MakeLabel(char typ0, unsigned idx0, char typ1, unsigned idx1, char typ2, unsigned idx2 );
     std::string desc() const ;
+
+    int getNumPrim() const ;
+    int getPrimOffset() const ;
+    bool containsPrim( unsigned globalPrimIdx ) const ;
 
 #endif
 

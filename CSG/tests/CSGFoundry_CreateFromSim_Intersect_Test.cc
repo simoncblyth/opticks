@@ -45,8 +45,8 @@ Creates CSGFoundry from SSim and SSim/stree
 struct CSGFoundry_CreateFromSim_Intersect_Test
 {
     SSim*       sim ;
-    CSGFoundry* fd ;
-    CSGFoundry* fd_alt ;
+    CSGFoundry* fd_cbt ;
+    CSGFoundry* fd_rpn ;
 
     const char* LVN_SKIP ;
     const char* LVN ;
@@ -55,15 +55,19 @@ struct CSGFoundry_CreateFromSim_Intersect_Test
     std::vector<std::string> lvn_skip ;
 
     const char*    current_lvn ;
-    const CSGPrim* prim ;
-    const CSGPrim* alt_prim ;
+    const CSGPrim* prim_cbt ;
+    const CSGPrim* prim_rpn ;
     bool           samebb ;
 
     enum { NJ = 3 } ;
 
     sbbox_rays*  bbrays ;
     std::array<size_t, NJ> isect_count ;
+
     size_t total_diff_lvs ;
+    size_t total_skip_tri ;
+
+
 
     CSGFoundry_CreateFromSim_Intersect_Test();
     void init();
@@ -81,18 +85,19 @@ struct CSGFoundry_CreateFromSim_Intersect_Test
 inline CSGFoundry_CreateFromSim_Intersect_Test::CSGFoundry_CreateFromSim_Intersect_Test()
     :
     sim(SSim::Load()),
-    fd(CSGFoundry::CreateFromSim()), // adopts SSim::INSTANCE
-    fd_alt(fd ? fd->getAlt() : nullptr),
+    fd_cbt(CSGFoundry::CreateFromSim()), // adopts SSim::INSTANCE
+    fd_rpn(fd_cbt ? fd_cbt->getAlt() : nullptr),
     LVN_SKIP(ssys::getenvvar("LVN_SKIP")),
     LVN(ssys::getenvvar("LVN")),
     NUM(ssys::getenvint("NUM", 10'000)),
     current_lvn(nullptr),
-    prim(nullptr),
-    alt_prim(nullptr),
+    prim_cbt(nullptr),
+    prim_rpn(nullptr),
     samebb(false),
     bbrays(nullptr),
     isect_count{{0, 0, 0}},
-    total_diff_lvs(0)
+    total_diff_lvs(0),
+    total_skip_tri(0)
 {
     init();
 }
@@ -100,8 +105,11 @@ inline CSGFoundry_CreateFromSim_Intersect_Test::CSGFoundry_CreateFromSim_Interse
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::init()
 {
-    if(!LVN_SKIP) return ;
-    sstr::Split(LVN_SKIP,',', lvn_skip);
+    if(LVN_SKIP) sstr::Split(LVN_SKIP,',', lvn_skip);
+
+    LOG(info) << " fd_cbt \n" << ( fd_cbt ? fd_cbt->desc_findSolidWithPrim() : "-" ) ;
+    LOG(info) << " fd_rpn \n" << ( fd_rpn ? fd_rpn->desc_findSolidWithPrim() : "-" ) ;
+
 }
 
 
@@ -110,11 +118,12 @@ inline std::string CSGFoundry_CreateFromSim_Intersect_Test::desc() const
     std::stringstream ss ;
     ss
         << "[CSGFoundry_CreateFromSim_Intersect_Test\n"
-        << "         num_lv[" << ( fd ? fd->getNumLV() : 0 ) << "]\n"
+        << "         num_lv[" << ( fd_cbt ? fd_cbt->getNumLV() : 0 ) << "]\n"
         << "       LVN_SKIP[" << ( LVN_SKIP  ? LVN_SKIP : "-" ) << "]\n"
         << "            LVN[" << ( LVN       ? LVN      : "-" ) << "]\n"
         << "            NUM[" << NUM << "]\n"
         << " total_diff_lvs[" << total_diff_lvs << "]\n"
+        << " total_skip_tri[" << total_skip_tri << "]\n"
         << "]CSGFoundry_CreateFromSim_Intersect_Test\n"
         ;
     return ss.str() ;
@@ -123,20 +132,25 @@ inline std::string CSGFoundry_CreateFromSim_Intersect_Test::desc() const
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_all()
 {
-    LOG_IF(fatal, !fd)     << "CSGFoundry fd is null" ;
-    LOG_IF(fatal, !fd_alt) << "CSGFoundry fd_alt is null" ;
-    if(!fd || !fd_alt)
+    LOG_IF(fatal, !fd_cbt) << "CSGFoundry fd_cbt is null" ;
+    LOG_IF(fatal, !fd_rpn) << "CSGFoundry fd_rpn is null" ;
+    if(!fd_cbt || !fd_rpn)
     {
-        LOG(fatal) << "ABORT - THIS TEST REQUIRES BOTH STANDARD AND ALT CSGFoundry" ;
+        LOG(fatal) << "ABORT - THIS TEST REQUIRES BOTH CBT AND RPN CSGFoundry" ;
         return ;
     }
 
-    unsigned num_lv = fd->getNumLV();
+    unsigned num_lv = fd_cbt->getNumLV();
+    unsigned num_lv_2 = fd_rpn->getNumLV();
     LOG(info) << "iterating over num_lv=" << num_lv ;
+    assert( num_lv == num_lv_2 );
 
     for(unsigned lvid = 0 ; lvid < num_lv ; lvid++)
     {
-        const char* lvn = fd->getLVName(lvid);
+        const char* lvn = fd_cbt->getLVName(lvid);
+        const char* lvn_2 = fd_rpn->getLVName(lvid);
+        assert( lvn && lvn_2 && strcmp( lvn, lvn_2 ) == 0 );
+
         if(!lvn || lvn[0] == '\0')
         {
             LOG(warning) << "skipping lvid=" << lvid << " with empty/null LV name" ;
@@ -163,27 +177,42 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_all()
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid, const char* lvn)
 {
     current_lvn = lvn ;
-    prim = fd->findPrimWithLVN(lvn);
-    alt_prim = fd_alt ? fd_alt->findPrimWithLVN(lvn) : nullptr ;
+    prim_cbt = fd_cbt->findPrimWithLVN(lvn);
+    prim_rpn = fd_rpn->findPrimWithLVN(lvn);
 
-    if(!prim)
+    const CSGSolid* so_cbt = fd_cbt->findSolidWithPrim(prim_cbt);
+    const CSGSolid* so_rpn = fd_rpn->findSolidWithPrim(prim_rpn);
+
+    char intent_cbt = so_cbt->getIntent();
+    char intent_rpn = so_rpn->getIntent();
+    assert( intent_cbt == intent_rpn );
+    char intent = intent_cbt ;
+
+    bool skip_triangulated = true ;
+    if(skip_triangulated && intent == 'T')
     {
-        LOG(warning) << "lvid=" << lvid << " lvn=" << lvn << " has no CSGPrim in fd" ;
+        total_skip_tri += 1 ;
         return ;
     }
 
-    const float* bb = prim->AABB();
-    const float* alt_bb = alt_prim ? alt_prim->AABB() : nullptr ;
-    samebb = s_bb::AllClose(bb, alt_bb, 1e-6f);
+    LOG_IF(fatal, !prim_cbt) << "lvid=" << lvid << " lvn=" << lvn << " has no CSGPrim in fd_cbt" ;
+    LOG_IF(fatal, !prim_rpn) << "lvid=" << lvid << " lvn=" << lvn << " has no CSGPrim in fd_rpn" ;
+    assert(prim_cbt);
+    assert(prim_rpn);
 
-    if(!bb)
-    {
-        LOG(warning) << "lvid=" << lvid << " lvn=" << lvn << " has null AABB" ;
-        return ;
-    }
+    const float* bb_cbt = prim_cbt->AABB();
+    const float* bb_rpn = prim_rpn->AABB();
+
+    LOG_IF(fatal, !bb_cbt ) << "lvid=" << lvid << " lvn=" << lvn << " has null AABB" ;
+    LOG_IF(fatal, !bb_rpn ) << "lvid=" << lvid << " lvn=" << lvn << " has null AABB" ;
+    assert(bb_cbt);
+    assert(bb_rpn);
+
+    samebb = s_bb::AllClose(bb_cbt, bb_rpn, 1e-6f);
+    assert(samebb);
 
     isect_count.fill(0);
-    bbrays = new sbbox_rays(bb, NUM, NJ);
+    bbrays = new sbbox_rays(bb_cbt, NUM, NJ);
 
     intersect_alt_rpn(0);
     intersect_alt_cbt(1);
@@ -193,7 +222,6 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
     int4 diff = compare();
     if(diff.w > 0) total_diff_lvs += 1 ;
 
-    assert(samebb);
     // << "samebb[" << ( samebb ? "Y" : "N" ) << "]"
 
 
@@ -205,6 +233,7 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
 
     if(!looks_fine) std::cout
         << "--- lvid[" << std::setw(3) << lvid << "]"
+        << " [" << intent << "] "
         << "isect("
         << (*j_labels)[0]
         << ","
@@ -274,11 +303,11 @@ inline int4 CSGFoundry_CreateFromSim_Intersect_Test::compare()
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_std_cbt(size_t j)
 {
-    if(!fd || !prim) return ;
-    CSGNode* first = fd->node.data() + prim->nodeOffset() ;
+    if(!fd_cbt || !prim_cbt) return ;
 
-    float4*  plan0 = fd->plan.data();
-    qat4*    itra0 = fd->itra.data();
+    CSGNode* first = fd_cbt->node.data() + prim_cbt->nodeOffset() ;
+    float4*  plan0 = fd_cbt->plan.data();
+    qat4*    itra0 = fd_cbt->itra.data();
 
     bool dumpxyz = false ;
     size_t ni = bbrays->ni ;
@@ -305,12 +334,12 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_std_cbt(size_t j)
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_cbt(size_t j)
 {
-    if(!fd || !prim) return ;
-    CSGNode* first = fd->node.data() + prim->nodeOffset() ;
+    if(!fd_cbt || !prim_cbt) return ;
+    CSGNode* first = fd_cbt->node.data() + prim_cbt->nodeOffset() ;
     CSGNode* last  = nullptr ;
 
-    float4*  plan0 = fd->plan.data();
-    qat4*    itra0 = fd->itra.data();
+    float4*  plan0 = fd_cbt->plan.data();
+    qat4*    itra0 = fd_cbt->itra.data();
     sparm*   parm0 = nullptr ;
 
     bool dumpxyz = false ;
@@ -339,11 +368,11 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_cbt(size_t j)
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_rpn(size_t j)
 {
-    if(!fd_alt || !alt_prim) return ;
+    if(!fd_rpn || !prim_rpn) return ;
 
-    s_RPN* rpn   = fd_alt->rpn ;
-    srpn*  first = rpn->node.data() + alt_prim->nodeOffset() ;
-    srpn*  last  = first            + alt_prim->numNode() - 1 ;
+    s_RPN* rpn   = fd_rpn->rpn ;
+    srpn*  first = rpn->node.data() + prim_rpn->nodeOffset() ;
+    srpn*  last  = first            + prim_rpn->numNode() - 1 ;
 
     float4*  plan0 = rpn->plan.data();
     qat4*    itra0 = rpn->itra.data();

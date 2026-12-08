@@ -43,7 +43,8 @@ lvn=ALL
 
 export LVN=${LVN:-$lvn}
 
-export LVN_SKIP=Waterdistributor_0,Waterdistributor_1,WaterDistributorPartIIIUnion_Seg1,Waterdistributor_2,Waterdistributor_3
+#export LVN_SKIP=Waterdistributor_0,Waterdistributor_1,WaterDistributorPartIIIUnion_Seg1,Waterdistributor_2,Waterdistributor_3
+unset LVN_SKIP
 
 if [ "$LVN" == "ALL" ]; then
     export NUM=10000

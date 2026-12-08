@@ -265,6 +265,11 @@ struct CSG_API CSGFoundry : public SFoundry
     int       addPrim_solidLocalPrimIdx() const ;
     CSGPrim*  addPrim(int num_node, int nodeOffset_ = -1 );
 
+    const CSGSolid*  findSolidWithPrim(  const CSGPrim* pr ) const ;
+    const CSGSolid*  findSolidWithPrim_( unsigned globalPrimIdx ) const ;
+    std::string desc_findSolidWithPrim() const ;
+
+
     int       addNode_solidLocalNodeIdx() const ;
     CSGNode*  addNode(CSGNode nd);
     CSGNode*  addNode();
@@ -423,9 +428,10 @@ struct CSG_API CSGFoundry : public SFoundry
     void        setAlt(CSGFoundry* fd);
     CSGFoundry* getAlt() const ;
 
-    void        setMode(const char* mode);
-    const char* getMode() const ;
+    void        setCSGMode(const char* mode);
+    const char* getCSGMode() const ;
     bool        isRPN() const ;
+    bool        isCBT() const ;
 
 
 
