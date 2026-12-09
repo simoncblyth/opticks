@@ -687,6 +687,11 @@ struct SYSRAP_API sn
     void uncoincide_zminmax( int i, sn* lower, sn* upper, bool enable, std::ostream* out  ) ;
 
 
+    // Gemini Theoretical calc of max stack entries
+    int max_isect_stack() const ;
+    int max_tranche_stack() const ;
+
+
 };  // END
 
 
@@ -6184,5 +6189,95 @@ inline void sn::uncoincide_zminmax( int i, sn* lower, sn* upper, bool enable, st
 
 }
 
+
+/**
+sn::max_isect_stack (Gemini)
+------------------------------
+
+Theoretical max CSG isect stack (Kensler single-hit, left-to-right evaluation).
+Returns number of live stack slots (1 for a leaf; add +1 if your code is 0-based max index).
+
+**/
+
+inline int sn::max_isect_stack() const
+{
+    int n = num_child();
+    if (n == 0)
+    {
+        return 1;
+    }
+    if (n == 1)
+    {
+        const sn* c0 = get_child(0);
+        int s0 = c0 ? c0->max_isect_stack() : 1;
+        return (s0 > 1) ? s0 : 1;
+    }
+
+    // Binary (or n-ary folded left-to-right):
+    // Left is evaluated first (needs sL), then while holding L's result (1 slot),
+    // right is evaluated (needs 1 + sR).
+    const sn* cL = get_child(0);
+    const sn* cR = get_child(1);
+    int sL = cL ? cL->max_isect_stack() : 1;
+    int sR = cR ? cR->max_isect_stack() : 1;
+
+    int cur = (sL > 1 + sR) ? sL : (1 + sR);
+
+#ifdef WITH_CHILD
+    // If WITH_CHILD has >2 children, fold remaining children left-to-right
+    for (int i = 2; i < n; ++i)
+    {
+        const sn* ci = get_child(i);
+        int sI = ci ? ci->max_isect_stack() : 1;
+        cur = (cur > 1 + sI) ? cur : (1 + sI);
+    }
+#endif
+    return (cur > 1) ? cur : 1;
+}
+
+/**
+sn::max_tranche_stack (Gemini)
+-------------------------------
+
+Theoretical max tranche stack when slicing/traversing the CSG tree.
+Models pushing right/pending sub-tranches while processing the active branch.
+
+THIS REPORTS TOO LOW WITH RIGHT HEAVY TREES
+
+**/
+
+inline int sn::max_tranche_stack() const
+{
+    int n = num_child();
+    if (n == 0)
+    {
+        return 1;
+    }
+    if (n == 1)
+    {
+        const sn* c0 = get_child(0);
+        int t0 = c0 ? c0->max_tranche_stack() : 1;
+        return (t0 > 1) ? t0 : 1;
+    }
+
+    const sn* cL = get_child(0);
+    const sn* cR = get_child(1);
+    int tL = cL ? cL->max_tranche_stack() : 1;
+    int tR = cR ? cR->max_tranche_stack() : 1;
+
+    // Descending left while holding 1 pending right tranche requires (1 + tL),
+    // and then evaluating the right tranche requires tR.
+    int cur = (1 + tL > tR) ? (1 + tL) : tR;
+
+#ifdef WITH_CHILD
+    for (int i = 2; i < n; ++i)
+    {
+        const sn* ci = get_child(i);
+        int tI = ci ? ci->max_tranche_stack() : 1;
+        cur = (1 + cur > tI) ? (1 + cur) : tI;
+    }
+#endif
+    return (cur > 1) ? cur : 1;
+}
 
 

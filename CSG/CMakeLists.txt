@@ -59,7 +59,10 @@ list(APPEND SOURCES
     CSGQuery.cc
     CSGGeometry.cc
     CSGDraw.cc
+
     CSGRecord.cc
+    CSGRec.cc
+
     CSGSimtraceRerun.cc
     CSGSimtraceSample.cc
     CSGSimtrace.cc
@@ -91,7 +94,9 @@ list(APPEND CSG_HEADERS
     CSGQuery.h
     CSGGeometry.h
     CSGDraw.h
+
     CSGRecord.h
+    CSGRec.h
 
     CSGEnum.h
 
@@ -144,6 +149,9 @@ list(APPEND INTERSECT_HEADERS
     csg.h
     csg_robust_quadratic_roots.h
     csg_classify.h
+    csg_old_LUT.h
+    csg_Kensler_LUT.h
+
     csg_pack.h
     csg_stack.h
     csg_tranche.h

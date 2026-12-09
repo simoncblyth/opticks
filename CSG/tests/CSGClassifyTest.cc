@@ -6,6 +6,7 @@
 
 #define DEBUG 1
 #include "csg_classify.h"
+#include "csg_old_LUT.h"  // TODO: replace with csg_Kensler_LUT.h
 
 void print_LUT( const LUT& lut, OpticksCSG_t typecode, const char* notes )
 {

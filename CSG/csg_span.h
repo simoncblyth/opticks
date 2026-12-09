@@ -48,12 +48,18 @@ struct csg_span
     uint32_t span[SPAN_STACK_SIZE]; // bits [15:0] = int16_t beginIdx, bits [31:16] = int16_t endIdx
     float    tmin[SPAN_STACK_SIZE];
     int      curr; // -1 when empty
+#ifdef DEBUG_STACK
+    int      currmax ;
+#endif
 };
 
 SPAN_FUNC
 void csg_span_init(csg_span& tr)
 {
     tr.curr = -1;
+#ifdef DEBUG_STACK
+    tr.currmax = tr.curr ;
+#endif
 }
 
 SPAN_FUNC
@@ -63,13 +69,17 @@ int csg_span_push(
     const int16_t endIdx,
     const float tmin)
 {
-#ifdef DEBUG
+#ifdef DEBUG_ALT
     assert( tr.curr + 1 < SPAN_STACK_SIZE );
 #endif
     if (tr.curr >= SPAN_STACK_SIZE - 1) return ERROR_SPAN_OVERFLOW;
     const int idx = ++tr.curr;
     tr.span[idx] = csg_span_pack16(beginIdx, endIdx);
     tr.tmin[idx] = tmin;
+
+#ifdef DEBUG_STACK
+    tr.currmax = max(tr.currmax, tr.curr);
+#endif
     return 0;
 }
 
@@ -112,7 +122,7 @@ int csg_span_pop(
     int16_t& endIdx,
     float& tmin)
 {
-#ifdef DEBUG
+#ifdef DEBUG_ALT
     assert( tr.curr >= 0 );
 #endif
     if (tr.curr < 0) return ERROR_POP_EMPTY;

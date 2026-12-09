@@ -29,6 +29,7 @@ using std::signbit ;
 #include "csg_postorder.h"
 #include "csg_pack.h"
 #include "csg_classify.h"
+#include "csg_old_LUT.h"   // TODO: replace with csg_Kensler_LUT.h
 
 #include "f4_stack.h"
 
@@ -282,8 +283,14 @@ void intersect_tree( bool& valid_isect, float4& isect, const CSGNode* node, cons
     int ierr = 0 ;
 
     LUT lut ;
+
     Tranche tr ;
     tr.curr = -1 ;
+#ifdef DEBUG_RECORD
+    tr.currmax = tr.curr ;
+#endif
+
+
 
     unsigned fullTree = PACK4(0,0, 1 << height, 0 ) ;  // leftmost: 1<<height,  root:1>>1 = 0 ("parent" of root)
 
@@ -297,13 +304,12 @@ void intersect_tree( bool& valid_isect, float4& isect, const CSGNode* node, cons
 #endif
 
 
-
-
     tranche_push( tr, fullTree, t_min );
 
-    CSG_Stack csg ;
+    CSG_Stack csg ;   // csg_stack.h
     csg.curr = -1 ;
 #ifdef DEBUG_RECORD
+    csg.currmax = csg.curr ;
     int tloop = -1 ;
 #endif
 

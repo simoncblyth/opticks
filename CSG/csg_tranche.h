@@ -35,6 +35,10 @@ struct Tranche
     float      tmin[TRANCHE_STACK_SIZE] ;
     unsigned  slice[TRANCHE_STACK_SIZE] ;
     int curr ;
+#ifdef DEBUG_STACK
+    int currmax ;
+#endif
+
 };
 
 
@@ -45,6 +49,9 @@ int tranche_push(Tranche& tr, const unsigned slice, const float tmin)
     tr.curr++ ;
     tr.slice[tr.curr] = slice  ;
     tr.tmin[tr.curr] = tmin ;
+#ifdef DEBUG_STACK
+    tr.currmax = max(tr.currmax, tr.curr);
+#endif
     return 0 ;
 }
 

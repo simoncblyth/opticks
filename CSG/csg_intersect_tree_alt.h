@@ -3,6 +3,27 @@
 csg_intersect_tree_alt.h
 =========================
 
+For debugging the below preprocessor macros are available.
+These macros should NOT be defined at CMake level - an appropriate place
+to transiently define them is within the code of CPU tests
+just prior to including the csg headers. For example see:
+
+* ~/o/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.cc
+
+
+DEBUG_ALT
+   adds various asserts including stack integrity checks
+
+DEBUG_STACK
+   adds instrumentation to collect isect and tranch stack entry high water levels,
+   which are collected with CSGRec.h
+
+DEBUG_RECORD
+   full csg decision recording
+
+
+
+
 Flip off the dumpxyz code without changing DEBUG_PIDXYZ with vim replace::
 
      :%s,if(dumpxyz),//if(dumpxyz),gc
@@ -35,9 +56,9 @@ using std::signbit ;
 #include "f4_stack.h"
 
 #ifdef DEBUG_RECORD
-#include "sc4u.h"
-#include "sbibit.h"
-#include "sbit_.h"
+#include "sc4u.h"    // union of unsigned with 4 unsigned char
+#include "sbibit.h"  // pack/unpack 4 x 2bit into 8bit
+#include "sbit_.h"   // pack/unpack 8 x 1bit into 8bit
 #endif
 
 #include "srpn.h"
@@ -477,7 +498,7 @@ void intersect_tree_alt<CSGNode_traits>(
     unsigned fullTree = PACK4(0,0, 1 << height, 0 ) ;  // leftmost: 1<<height,  root:1>>1 = 0 ("parent" of root)
 
 #ifdef DEBUG_ALT
-    printf("//intersect_tree_alt.CBT  numNode(subNum) %d height %d fullTree(hex) %x \n", numNode, height, fullTree );
+    //printf("//intersect_tree_alt.CBT  numNode(subNum) %d height %d fullTree(hex) %x \n", numNode, height, fullTree );
     assert( numNode > 0 );
 #endif
 
@@ -526,7 +547,7 @@ void intersect_tree_alt<CSGNode_traits>(
             const CSGNode* nd = root + nodeIdx - 1 ;   // nodeIdx is 1-based level order index
             OpticksCSG_t typecode = (OpticksCSG_t)nd->typecode() ;
 #ifdef DEBUG_ALT
-            printf("//intersect_tree_alt.CBT  nodeIdx %d CSG::Name %10s depth %d elevation %d \n", nodeIdx, CSG::Name(typecode), depth, elevation );
+            //printf("//intersect_tree_alt.CBT  nodeIdx %d CSG::Name %10s depth %d elevation %d \n", nodeIdx, CSG::Name(typecode), depth, elevation );
 #endif
 #ifdef DEBUG_PIDXYZ
             //if(dumpxyz) printf("//intersect_tree_alt.CBT nodeIdx %d typecode %d depth %d elevation %d \n", nodeIdx, typecode, depth, elevation );
@@ -563,24 +584,17 @@ void intersect_tree_alt<CSGNode_traits>(
                 ierr = csg_push(csg, nd_isect, nodeIdx );
 
 
-#ifdef DEBUG_RECORD
+#ifdef DEBUG_ALT
                 assert( ierr == 0 );
 #endif
                 if(ierr) break ;
             }
             else
             {
-                if(csg.curr < 1)  // curr 1 : 2 items
-                {
-#ifdef DEBUG_ALT
-                    printf("//intersect_tree_alt.CBT  ERROR_POP_EMPTY nodeIdx %4d typecode %d csg.curr %d \n", nodeIdx, typecode, csg.curr );
-#endif
-                    ierr |= ERROR_POP_EMPTY ;
-                    break ;
-                }
-
                 // operator node : peek at the top of the stack
-
+#ifdef DEBUG_ALT
+                assert(csg.curr >= 1);  // curr:1 means 2 items at slots 0,1
+#endif
                 bool firstLeft = signbit(csg.data[csg.curr].w) ;
                 bool secondLeft = signbit(csg.data[csg.curr-1].w) ;
 
@@ -588,16 +602,14 @@ void intersect_tree_alt<CSGNode_traits>(
                //if(dumpxyz) printf("//intersect_tree_alt.CBT  nodeIdx %d firstLeft %d secondLeft %d \n", nodeIdx, firstLeft, secondLeft );
 #endif
 
-
+#ifdef DEBUG_ALT
                 if(!(firstLeft ^ secondLeft))
                 {
-#ifdef DEBUG_ALT
                     printf("//intersect_tree_alt.CBT ERROR_XOR_SIDE nodeIdx %4d typecode %d tl %10.3f tr %10.3f sl %d sr %d \n",
                              nodeIdx, typecode, csg.data[csg.curr].w, csg.data[csg.curr-1].w, firstLeft, secondLeft );
-#endif
-                    ierr |= ERROR_XOR_SIDE ;
-                    break ;
                 }
+                assert(firstLeft ^ secondLeft);
+#endif
                 int left  = firstLeft ? csg.curr   : csg.curr-1 ;
                 int right = firstLeft ? csg.curr-1 : csg.curr   ;
 
@@ -696,6 +708,7 @@ void intersect_tree_alt<CSGNode_traits>(
 
 
 #ifdef DEBUG_ALT
+              /*
                 printf("//alt.CBT %3d : stack peeking : left %d right %d (stackIdx)  %15s  l:%5s %10.4f    r:%5s %10.4f     leftIsCloser %d -> %s \n",
                            nodeIdx,left,right,
                            CSG::Name(typecode),
@@ -703,6 +716,7 @@ void intersect_tree_alt<CSGNode_traits>(
                            IntersectionState::Name(r_state), t_right,
                            leftIsCloser,
                            CTRL::Name(ctrl)  );
+               */
 #endif
 
 
@@ -812,6 +826,7 @@ void intersect_tree_alt<CSGNode_traits>(
 #endif
 
 #ifdef DEBUG_ALT
+                   /**
                     printf("//intersect_tree_alt.CBT nodeIdx %2d height %2d depth %2d elevation %2d endTree %8x leftTree %8x rightTree %8x \n",
                               nodeIdx,
                               height,
@@ -820,6 +835,7 @@ void intersect_tree_alt<CSGNode_traits>(
                               endTree,
                               leftTree,
                               rightTree);
+                    **/
 #endif
 
                    // push the tranche from here to endTree before pushing the backtracking tranche so known how to proceed after backtracking done
@@ -945,11 +961,11 @@ void intersect_tree_alt<srpn_traits>(
     float propagate_epsilon = 0.0001f ;
 
     csg_span tr ;  // formerly tranche
-    tr.curr = -1 ;
+    csg_span_init( tr );
     csg_span_push( tr, 0, numNode , t_min );   // fullTree - offsets from first
 
     csg_isect csg ;
-    csg.curr = -1 ;
+    csg_isect_init(csg);
 
     while (tr.curr > -1)
     {
@@ -964,7 +980,7 @@ void intersect_tree_alt<srpn_traits>(
             OpticksCSG_t typecode = (OpticksCSG_t)nd->typecode() ;
 
 #ifdef DEBUG_ALT
-            printf("//intersect_tree_alt.RPN  nodeIdx %d CSG::Name %10s  \n", nodeIdx, CSG::Name(typecode) );
+            //printf("//intersect_tree_alt.RPN  nodeIdx %d CSG::Name %10s  \n", nodeIdx, CSG::Name(typecode) );
             assert( typecode > CSG_ZERO ); // NO BLANKS IN RPN
 #endif
             bool node_or_leaf = typecode >= CSG_NODE ;
@@ -985,7 +1001,7 @@ void intersect_tree_alt<srpn_traits>(
                 assert( csg.curr >= 1 ); // operator node - should be at least two isect on stack
 #endif
                 // operator node - should be at least two entries : peek at the top of the stack
-                // RPN should push left then right, then pop right first - but looping can mess that up
+                // RPN should push left then right, then pop right first - but looping will sometimes mess that up
 
                 int topIdx = csg.curr ;
                 int underIdx = csg.curr - 1 ;
@@ -995,8 +1011,8 @@ void intersect_tree_alt<srpn_traits>(
 #ifdef DEBUG_ALT
                 if( topside > SIDE_UNDEF && underside > SIDE_UNDEF )
                 {
-                    printf("//alt_rpn csg.curr %d topside %d underside %d \n", csg.curr, topside, underside );
-                    assert(topside != underside);  // THIS IS BEING TRIPPED - GETTING SAME SIDE
+                    //printf("//alt_rpn csg.curr %d topside %d underside %d \n", csg.curr, topside, underside );
+                    assert(topside != underside);  // THIS WAS BEING TRIPPED BEFORE FIXING THE NON-LOOPING SIDE BUG
                 }
 #endif
                 // Standard RPN order: under = LEFT, top = RIGHT  (ie top_is_left:False)
@@ -1059,10 +1075,6 @@ void intersect_tree_alt<srpn_traits>(
                 if(ctrl < CTRL_LOOP_A) // non-looping : CTRL_RETURN_MISS/CTRL_RETURN_A/CTRL_RETURN_B/CTRL_RETURN_FLIP_B "returning" with a push
                 {
                     float4 result = ctrl == CTRL_RETURN_MISS ?  make_float4(0.f, 0.f, 0.f, 0.f ) : csg.data[ctrl == CTRL_RETURN_A ? left : right] ;
-                    //int side      = ctrl == CTRL_RETURN_MISS ?  SIDE_UNDEF                       : ( ctrl == CTRL_RETURN_A ? SIDE_LEFT : SIDE_RIGHT ) ;
-                    int side = SIDE_UNDEF ;
-                    // HMM: maybe side:SIDE_UNDEF here as the left/right at this oper level is not relevant at higher level - unlike with looping case ?
-
                     if(ctrl == CTRL_RETURN_FLIP_B)
                     {
                         result.x = -result.x ;
@@ -1071,9 +1083,9 @@ void intersect_tree_alt<srpn_traits>(
                     }
 
                     csg_isect_pop0_pair(csg);
-                    csg_isect_push(csg, result, side);
+                    csg_isect_push(csg, result, SIDE_UNDEF );  // SIDE_LEFT/RIGHT here is irrelevant at higher level - only when looping must record SIDE_LEFT/RIGHT
 #ifdef DEBUG_ALT
-                    printf("//alt_rpn.OPER.nonloop.postpush csg.curr %d csg.side[csg.curr] %d \n", csg.curr, csg.side[csg.curr] );
+                    //printf("//alt_rpn.OPER.nonloop.postpush csg.curr %d csg.side[csg.curr] %d \n", csg.curr, csg.side[csg.curr] );
 #endif
 
                     act = CONTINUE ;
@@ -1092,7 +1104,7 @@ void intersect_tree_alt<srpn_traits>(
                     csg_isect_pop0_pair(csg);
                     csg_isect_push(csg, keepisect, keepside );
 #ifdef DEBUG_ALT
-                    printf("//alt_rpn.OPER.looping.postpush csg.curr %d csg.side[csg.curr] %d \n", csg.curr, csg.side[csg.curr] );
+                    //printf("//alt_rpn.OPER.looping.postpush csg.curr %d csg.side[csg.curr] %d \n", csg.curr, csg.side[csg.curr] );
 #endif
 
                     int leftspan = nd->leftspan();
@@ -1101,15 +1113,16 @@ void intersect_tree_alt<srpn_traits>(
                     int loopStart = loopLeft ? nodeIdx - rightspan - leftspan : nodeIdx - rightspan  ;
                     int loopEnd   = loopLeft ? nodeIdx - rightspan            : nodeIdx              ;
 #ifdef DEBUG_ALT
-
-                    printf("//alt_rpn nodeIdx:%d loopStart:%d loopEnd:%d numNode:%d loopLeft:%d loopside_stack_ptr:%d left:%d right:%d \n",
-                                       nodeIdx,  loopStart,   loopEnd,   numNode,   loopLeft,   loopside_stack_ptr,   left,   right  );
+                    //printf("//alt_rpn nodeIdx:%d loopStart:%d loopEnd:%d numNode:%d loopLeft:%d loopside_stack_ptr:%d left:%d right:%d \n",
+                    //                   nodeIdx,  loopStart,   loopEnd,   numNode,   loopLeft,   loopside_stack_ptr,   left,   right  );
                     assert( loopStart >= 0 && loopEnd < numNode );
 #endif
 
                     // after looping need to repeat this nodeIdx operator combination
                     // with one side updated - hence must start from nodeIdx after looping
                     // (not nodeIdx+1 which would skip the operator re-combination)
+                    // NB - due to this same level revisit must record keepside LEFT/RIGHT above
+
                     csg_span_push( tr, nodeIdx,   endIdx,  tmin );
                     csg_span_push( tr, loopStart, loopEnd, tminAdvanced );
 
@@ -1136,6 +1149,17 @@ void intersect_tree_alt<srpn_traits>(
     }
 
     valid_isect = isect.w > 0.f ;  // ?
+
+#ifdef DEBUG_STACK
+    //printf("//DEBUG_STACK csg.curr %d tr.curr %d -- csg.currmax %d tr.currmax %d \n", csg.curr, tr.curr, csg.currmax, tr.currmax );
+    quad entry ;
+    entry.i.x = csg.currmax + 1 ;  // high water mark of the entries in isect stack for this intersect
+    entry.i.y = tr.currmax + 1 ;   // high water mark of entries in tranche stack for this intersect
+    entry.i.z = 0 ;
+    entry.i.w = 0 ;
+    CSGRec::entry.push_back(entry);
+#endif
+
     return ;
 }
 

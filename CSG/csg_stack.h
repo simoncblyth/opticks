@@ -33,19 +33,25 @@ struct CSG_Stack
    float4 data[CSG_STACK_SIZE] ;
    unsigned idx[CSG_STACK_SIZE] ;
    int curr ;
+#ifdef DEBUG_STACK
+   int currmax ;
+#endif
+
 };
 
 CSG_FUNC
 int csg_push(CSG_Stack& csg, const float4& isect, unsigned nodeIdx)
 {
-#ifdef DEBUG
+#ifdef DEBUG_ALT
      assert( csg.curr < CSG_STACK_SIZE );
 #endif
     if(csg.curr >= CSG_STACK_SIZE - 1) return ERROR_OVERFLOW ;
     csg.curr++ ;
     csg.data[csg.curr] = isect ;
     csg.idx[csg.curr] = nodeIdx ;
-
+#ifdef DEBUG_STACK
+    csg.currmax = max(csg.currmax, csg.curr);
+#endif
     return 0 ;
 }
 CSG_FUNC

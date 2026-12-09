@@ -29,15 +29,28 @@ csg_isect_pop0
 
 struct csg_isect
 {
-   float4 data[CSG_ISECT_SIZE] ;
-   int    side[CSG_ISECT_SIZE] ;
-   int curr ;
+    float4 data[CSG_ISECT_SIZE] ;
+    int    side[CSG_ISECT_SIZE] ;
+    int curr ;
+#ifdef DEBUG_STACK
+    int currmax ;
+#endif
 };
+
+CSG_FUNC
+void csg_isect_init(csg_isect& csg)
+{
+    csg.curr = -1 ;
+#ifdef DEBUG_STACK
+    csg.currmax = csg.curr ;
+#endif
+}
+
 
 CSG_FUNC
 int csg_isect_push(csg_isect& csg, const float4& isect, int side )
 {
-#ifdef DEBUG
+#ifdef DEBUG_ALT
      assert( csg.curr < CSG_STACK_SIZE );
 #endif
     if(csg.curr >= CSG_STACK_SIZE - 1) return ERROR_OVERFLOW ;
@@ -45,12 +58,16 @@ int csg_isect_push(csg_isect& csg, const float4& isect, int side )
     csg.data[csg.curr] = isect ;
     csg.side[csg.curr] = side ;
 
+#ifdef DEBUG_STACK
+    csg.currmax = max(csg.currmax, csg.curr);
+#endif
+
     return 0 ;
 }
 CSG_FUNC
 int csg_isect_pop(csg_isect& csg, float4& isect, int& side )
 {
-#ifdef DEBUG
+#ifdef DEBUG_ALT
     assert( csg.curr >= 0);
 #endif
     if(csg.curr < 0) return ERROR_POP_EMPTY ;
@@ -63,7 +80,7 @@ int csg_isect_pop(csg_isect& csg, float4& isect, int& side )
 CSG_FUNC
 int csg_isect_pop0(csg_isect& csg)
 {
-#ifdef DEBUG
+#ifdef DEBUG_ALT
     assert( csg.curr >= 0);
 #endif
     if(csg.curr < 0) return ERROR_POP_EMPTY ;
@@ -74,7 +91,7 @@ int csg_isect_pop0(csg_isect& csg)
 CSG_FUNC
 int csg_isect_pop0_pair(csg_isect& csg)
 {
-#ifdef DEBUG
+#ifdef DEBUG_ALT
     assert( csg.curr >= 1);
 #endif
     if(csg.curr < 1) return ERROR_POP_EMPTY ;

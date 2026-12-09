@@ -38,9 +38,9 @@ mkdir -p $FOLD
 #lvn=uni1_0           # with listnode
 #lvn=sTopRock_domeAir
 #lvn=Waterdistributor_0
-#lvn=ALL
 #lvn=solidXJfixture
 
+##### THE BELOW LVN WERE AFFLICTED BY THE RPN SIDE BUG - NOW FIXED
 #lvn=s_EMFsupport_ring1
 #lvn=s_EMFcoil_holder_ring1_seg1
 #lvn=base_steel

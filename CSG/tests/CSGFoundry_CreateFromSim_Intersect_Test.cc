@@ -32,12 +32,19 @@ Creates CSGFoundry from SSim and SSim/stree
 #include "s_bb.h"
 #include "sbbox_rays.h"
 #include "sstr.h"
+#include "sn.h"
 
 #include "sparm.h"
 
+// DEBUG_ALT enables asserts in csg_intersect_tree_alt.h -- DO NOT COMMIT WITH DEBUG_ALT defined
+#define DEBUG_ALT 1
+#define DEBUG_STACK 1
+//#define DEBUG_RECORD 1
 
-// enable copious debug in csg_intersect_tree_alt.h -- DO NOT COMMIT WITH DEBUG_ALT defined
-//#define DEBUG_ALT 1
+#ifdef DEBUG_STACK
+#include "CSGRec.h"
+#endif
+
 
 #include "csg_intersect_leaf_alt.h"
 #include "csg_intersect_node_alt.h"
@@ -59,7 +66,9 @@ struct CSGFoundry_CreateFromSim_Intersect_Test
 
     std::vector<std::string> lvn_skip ;
 
+    const sn*      current_root ;
     const char*    current_lvn ;
+    int            current_idx ; // count of non-skipped intersected shapes
     const CSGPrim* prim_cbt ;
     const CSGPrim* prim_rpn ;
     bool           samebb ;
@@ -72,6 +81,7 @@ struct CSGFoundry_CreateFromSim_Intersect_Test
     size_t total_diff_lvs ;
     size_t total_skip_tri ;
 
+    std::vector<const sn*> select_root ;
 
 
     CSGFoundry_CreateFromSim_Intersect_Test();
@@ -79,12 +89,13 @@ struct CSGFoundry_CreateFromSim_Intersect_Test
     std::string desc() const ;
 
     void intersect_all();
+    void dump();
     void intersect_lv(unsigned lvid, const char* lvn);
     int4 compare();
 
-    void intersect_alt_rpn(size_t j);
-    void intersect_alt_cbt(size_t j);
-    void intersect_std_cbt(size_t j);
+    const srpn*    intersect_alt_rpn(size_t j);
+    const CSGNode* intersect_alt_cbt(size_t j);
+    const CSGNode* intersect_std_cbt(size_t j);
 };
 
 inline CSGFoundry_CreateFromSim_Intersect_Test::CSGFoundry_CreateFromSim_Intersect_Test()
@@ -95,7 +106,9 @@ inline CSGFoundry_CreateFromSim_Intersect_Test::CSGFoundry_CreateFromSim_Interse
     LVN_SKIP(ssys::getenvvar("LVN_SKIP")),
     LVN(ssys::getenvvar("LVN")),
     NUM(ssys::getenvint("NUM", 10'000)),
+    current_root(nullptr),
     current_lvn(nullptr),
+    current_idx(0),
     prim_cbt(nullptr),
     prim_rpn(nullptr),
     samebb(false),
@@ -129,6 +142,21 @@ inline std::string CSGFoundry_CreateFromSim_Intersect_Test::desc() const
         << "            NUM[" << NUM << "]\n"
         << " total_diff_lvs[" << total_diff_lvs << "]\n"
         << " total_skip_tri[" << total_skip_tri << "]\n"
+#ifdef DEBUG_ALT
+        << "      DEBUG_ALT[YES]\n"
+#else
+        << "      DEBUG_ALT[NO]\n"
+#endif
+#ifdef DEBUG_RECORD
+        << "   DEBUG_RECORD[YES]\n"
+#else
+        << "   DEBUG_RECORD[NO]\n"
+#endif
+#ifdef DEBUG_STACK
+        << "    DEBUG_STACK[YES]\n"
+#else
+        << "    DEBUG_STACK[NO]\n"
+#endif
         << "]CSGFoundry_CreateFromSim_Intersect_Test\n"
         ;
     return ss.str() ;
@@ -156,42 +184,57 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_all()
         const char* lvn_2 = fd_rpn->getLVName(lvid);
         assert( lvn && lvn_2 && strcmp( lvn, lvn_2 ) == 0 );
 
+        bool skip = false ;
         if(!lvn || lvn[0] == '\0')
         {
             LOG(warning) << "skipping lvid=" << lvid << " with empty/null LV name" ;
-            continue ;
+            skip = true ;
         }
 
         if(lvn_skip.size() > 0 && sstr::MatchesElem(lvn, lvn_skip ))
         {
             LOG(warning) << "skipping lvid=" << lvid << " as matches LVN_SKIP name " << ( lvn ? lvn : "-" )  ;
-            continue ;
+            skip = true ;
         }
 
 
         if(LVN && LVN[0] != '\0' && std::strcmp(LVN, "ALL") != 0 && std::strcmp(lvn, LVN) != 0)
         {
             // when LVN envvar is not "ALL" and it does match lvn for this lvid - skip
-            continue ;
+            skip = true ;
         }
 
-        intersect_lv(lvid, lvn);
+        if(!skip)
+        {
+            intersect_lv(lvid, lvn);
+        }
     }
+
+    dump();
+
 }
 
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid, const char* lvn)
 {
+    current_root = sn::GetLVRoot(lvid);
     current_lvn = lvn ;
     prim_cbt = fd_cbt->findPrimWithLVN(lvn);
     prim_rpn = fd_rpn->findPrimWithLVN(lvn);
 
+
     const CSGSolid* so_cbt = fd_cbt->findSolidWithPrim(prim_cbt);
     const CSGSolid* so_rpn = fd_rpn->findSolidWithPrim(prim_rpn);
+
+    const char* so_cbt_label = so_cbt->getLabel();
+    const char* so_rpn_label = so_rpn->getLabel();
+    assert( strcmp(so_cbt_label, so_rpn_label) == 0 );
+    const char* label = so_cbt_label ;
 
     char intent_cbt = so_cbt->getIntent();
     char intent_rpn = so_rpn->getIntent();
     assert( intent_cbt == intent_rpn );
     char intent = intent_cbt ;
+    assert( intent == 'R' || intent == 'F' || intent == 'T' );
 
     bool skip_triangulated = true ;
     if(skip_triangulated && intent == 'T')
@@ -219,28 +262,60 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
     isect_count.fill(0);
     bbrays = new sbbox_rays(bb_cbt, NUM, NJ);
 
-    intersect_alt_rpn(0);
-    intersect_alt_cbt(1);
-    intersect_std_cbt(2);
+
+    // perform three implementations of CSG intersection with the same rays
+
+    const srpn*    root_rpn = intersect_alt_rpn(0);
+    const CSGNode* root_cbt = intersect_alt_cbt(1);
+    const CSGNode* root_cbt_2 = intersect_std_cbt(2);
 
     std::vector<std::string>* j_labels = new std::vector<std::string> {"ALT_RPN", "ALT_CBT", "STD_CBT" } ;
 
+    assert( root_cbt == root_cbt_2 );
+
+    int typecode_rpn = root_rpn->typecode();
+    int typecode_cbt = root_cbt->typecode();
+    assert( typecode_rpn == typecode_cbt );
+    int typecode = typecode_rpn ;
+    std::string tc_tag = CSG::Tag(typecode);
+
+    // compare intersects from the three impl
     int4 diff = compare();
     if(diff.w > 0) total_diff_lvs += 1 ;
 
-    // << "samebb[" << ( samebb ? "Y" : "N" ) << "]"
-
-
+    bool zero_diff = diff.x == 0 && diff.y == 0 && diff.z == 0 && diff.w == 0 ;
     bool consistent_isect =
           isect_count[0] > 0 && isect_count[1] > 0 && isect_count[2] > 0 &&
           isect_count[0] == isect_count[1] && isect_count[1] == isect_count[2] ;
-    bool zero_diff = diff.x == 0 && diff.y == 0 && diff.z == 0 && diff.w == 0 ;
-    bool looks_good = consistent_isect && zero_diff ;
+    bool good = consistent_isect && zero_diff ;
 
-    //if(!looks_good)
-    std::cout
-        << "--- lvid[" << std::setw(3) << lvid << "]"
-        << " [" << intent << "] "
+#ifdef DEBUG_STACK
+    int mis = current_root->max_isect_stack();
+    int mts = current_root->max_tranche_stack();
+
+    CSGRec::summarize_and_compact();
+    int a_mis = CSGRec::max_entry[current_idx].i.x ;
+    int a_mts = CSGRec::max_entry[current_idx].i.y ;
+    int x_mis = CSGRec::max_entry[current_idx].i.z ;
+    int x_mts = CSGRec::max_entry[current_idx].i.w ;
+
+    [[maybe_unused]] bool a_mis_exceeds_theory = a_mis > mis ;
+    [[maybe_unused]] bool a_mts_exceeds_theory = a_mts > mts ;
+
+    //bool select = mis >= 3 || mts >= 3 || a_mis >= 3 || a_mts >= 3 ;  // shapes needing 3 or more stack entries
+    //bool select = a_mis_exceeds_theory || a_mts_exceeds_theory ;
+    bool select = a_mts_exceeds_theory ;
+    //bool select = a_mis_exceeds_theory ;
+#else
+    //bool select = !good ;
+    bool select = true ;
+#endif
+    if(select) select_root.push_back(current_root);
+
+    if(select) std::cout
+        << " idx[" << std::setw(3) << current_idx << "]"
+        << " lvid[" << std::setw(3) << lvid << "]"
+        << " [" << std::setw(3) << label << "] "
         << "isect("
         << (*j_labels)[0]
         << ","
@@ -248,17 +323,34 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
         << ","
         << (*j_labels)[2]
         << ")["
-        << " " << std::setw(8) << isect_count[0]
-        << " " << std::setw(8) << isect_count[1]
-        << " " << std::setw(8) << isect_count[2]
+        << " " << std::setw(6) << isect_count[0]
+        << " " << std::setw(6) << isect_count[1]
+        << " " << std::setw(6) << isect_count[2]
         << "]"
+#ifdef DIFF_SPLIT
         << " diff(ab,bc,ac,abc)["
-        << " " << std::setw(8) << diff.x
-        << " " << std::setw(8) << diff.y
-        << " " << std::setw(8) << diff.z
-        << " " << std::setw(8) << diff.w
+        << " " << std::setw(6) << diff.x
+        << " " << std::setw(6) << diff.y
+        << " " << std::setw(6) << diff.z
+        << " " << std::setw(6) << diff.w
         << "]"
-        << " looks_good [" <<( looks_good ? "YES" : "NO ") << "]"
+#else
+        << " diff [" << std::setw(6) << diff.w << "]"
+#endif
+        << " good [" <<( good ? "Y" : "N") << "]"
+#ifdef DEBUG_STACK
+        << " CSGRec::max_entry a_mis/mts,x_mis/mts ["
+        <<  " " << std::setw(2) << a_mis
+        <<  " " << std::setw(2) << a_mts
+        <<  " " << std::setw(6) << x_mis
+        <<  " " << std::setw(6) << x_mts
+        << "]"
+        << " mis/mts  ["
+        << " " << std::setw(2) << mis
+        << " " << std::setw(2) << mts
+        << "]"
+#endif
+        << " tag " << std::setw(2) << tc_tag
         << " LVN[" << lvn << "] "
         << "\n"
         ;
@@ -280,7 +372,19 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
     delete fold ;
     delete bbrays ;
     bbrays = nullptr ;
+
+    current_idx += 1 ;
 }
+
+inline void CSGFoundry_CreateFromSim_Intersect_Test::dump()
+{
+    for(size_t i=0 ; i < select_root.size() ; i++)
+    {
+        const sn* root = select_root[i];
+        std::cout << root->render_typetag() << "\n" ;
+    }
+}
+
 
 inline int4 CSGFoundry_CreateFromSim_Intersect_Test::compare()
 {
@@ -309,11 +413,13 @@ inline int4 CSGFoundry_CreateFromSim_Intersect_Test::compare()
     return diff ;
 }
 
-inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_std_cbt(size_t j)
+inline const CSGNode* CSGFoundry_CreateFromSim_Intersect_Test::intersect_std_cbt(size_t j)
 {
-    if(!fd_cbt || !prim_cbt) return ;
+    if(!fd_cbt || !prim_cbt) return nullptr ;
 
-    CSGNode* first = fd_cbt->node.data() + prim_cbt->nodeOffset() ;
+    const CSGNode* first = fd_cbt->node.data() + prim_cbt->nodeOffset() ;
+    const CSGNode* root = first ;
+
     float4*  plan0 = fd_cbt->plan.data();
     qat4*    itra0 = fd_cbt->itra.data();
 
@@ -338,13 +444,16 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_std_cbt(size_t j)
             *ipos = (*ray_origin) + isect.w*(*ray_direction) ;
         }
     }
+    return root ;
 }
 
-inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_cbt(size_t j)
+inline const CSGNode* CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_cbt(size_t j)
 {
-    if(!fd_cbt || !prim_cbt) return ;
-    CSGNode* first = fd_cbt->node.data() + prim_cbt->nodeOffset() ;
-    CSGNode* last  = nullptr ;
+    if(!fd_cbt || !prim_cbt) return nullptr ;
+    const CSGNode* first = fd_cbt->node.data() + prim_cbt->nodeOffset() ;
+    const CSGNode* last  = nullptr ;
+    const CSGNode* root = CSGNode_traits::GetRoot(first, last);
+    assert( root == first );
 
     float4*  plan0 = fd_cbt->plan.data();
     qat4*    itra0 = fd_cbt->itra.data();
@@ -372,19 +481,21 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_cbt(size_t j)
             *ipos = (*ray_origin) + isect.w*(*ray_direction) ;
         }
     }
+    return root ;
 }
 
-inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_rpn(size_t j)
+inline const srpn* CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_rpn(size_t j)
 {
-    if(!fd_rpn || !prim_rpn) return ;
+    if(!fd_rpn || !prim_rpn || !fd_rpn->rpn ) return nullptr ;
 
-    s_RPN* rpn   = fd_rpn->rpn ;
-    srpn*  first = rpn->node.data() + prim_rpn->nodeOffset() ;
-    srpn*  last  = first            + prim_rpn->numNode() - 1 ;
+    const srpn*  first = fd_rpn->rpn->node.data() + prim_rpn->nodeOffset() ;
+    const srpn*  last  = first                    + prim_rpn->numNode() - 1 ;
+    const srpn*  root = srpn_traits::GetRoot(first, last);
+    assert( root == last ); // NOT EXPECTING ANY BARE LISTNODE
 
-    float4*  plan0 = rpn->plan.data();
-    qat4*    itra0 = rpn->itra.data();
-    sparm*   parm0 = rpn->parm.data();
+    float4*  plan0 = fd_rpn->rpn->plan.data();
+    qat4*    itra0 = fd_rpn->rpn->itra.data();
+    sparm*   parm0 = fd_rpn->rpn->parm.data();
 
     bool dumpxyz = false ;
 
@@ -409,6 +520,7 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_alt_rpn(size_t j)
             *ipos = (*ray_origin) + isect.w*(*ray_direction) ;
         }
     }
+    return root ;
 }
 
 int main(int argc, char** argv)
