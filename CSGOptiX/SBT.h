@@ -124,6 +124,8 @@ struct SBT
     int _getOffset(unsigned shape_idx_ , unsigned layer_idx_ ) const ;  // dep. WITH_SOPTIX_ACCEL : gas/bi/sbt loop with early exit
     unsigned getTotalRec() const ;                                      // dep. WITH_SOPTIX_ACCEL : gas/bi loop
     std::string descGAS() const ;                                       // dep. WITH_SOPTIX_ACCEL : gas/bi loop
+
+    static unsigned Pack_globalPrimIdx_boundary( int globalPrimIdx, int boundary );
     void createHitgroup();                                              // dep. WITH_SOPTIX_ACCEL : gas/bi/sbt loop
 
     static void UploadHitGroup(OptixShaderBindingTable& sbt, CUdeviceptr& d_hitgroup, HitGroup* hitgroup, size_t tot_rec );
@@ -136,7 +138,8 @@ struct SBT
     void dumpPrimData( const CustomPrim& cp ) const ;
 
 #ifdef WITH_SOPTIX_ACCEL
-    void setMeshData( TriMesh& tm, const SCUDA_MeshGroup* cmg, int j, int boundary, unsigned globalPrimIdx );
+    //void setMeshData( TriMesh& tm, const SCUDA_MeshGroup* cmg, int j, int boundary, unsigned globalPrimIdx );
+    void setMeshData( TriMesh& tm, const SCUDA_MeshGroup* cmg, int j_localPrimIdx );
 #endif
 
 };

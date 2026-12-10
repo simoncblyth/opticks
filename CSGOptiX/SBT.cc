@@ -21,7 +21,6 @@
 
 #include "CSGFoundry.h"
 #include "CSGSolid.h"
-#include "CSGNode.h"
 
 #include "Binding.h"
 #include "Params.h"
@@ -913,6 +912,15 @@ std::string SBT::descGAS() const
 }
 
 
+unsigned SBT::Pack_globalPrimIdx_boundary( int globalPrimIdx, int boundary ) // static
+{
+    unsigned globalPrimIdx_boundary =
+          ( (static_cast<unsigned>(globalPrimIdx) & 0xffffu) << 16) |
+          ( (static_cast<unsigned>(boundary)      & 0xffffu) <<  0) ;
+    return globalPrimIdx_boundary ;
+}
+
+
 
 /**
 SBT::createHitgroup
@@ -1059,6 +1067,7 @@ void SBT::createHitgroup()
                 //int boundary_0 = prim->boundary();
                 //assert( boundary_0 == boundary );  // NOT-YET NEED TO UPDATE PERSISTED GEOM FIRST
 
+                hg->data.globalPrimIdx_boundary = Pack_globalPrimIdx_boundary( globalPrimIdx, boundary );
 
                 if( trimesh == false )  // analytic
                 {
@@ -1066,7 +1075,7 @@ void SBT::createHitgroup()
                 }
                 else
                 {
-                    setMeshData( hg->data.mesh, cmg, localPrimIdx, boundary, globalPrimIdx );
+                    setMeshData( hg->data.mesh, cmg, localPrimIdx );
                 }
 
                 unsigned check_sbt_offset = getOffset(gas_idx, localPrimIdx );
@@ -1089,6 +1098,11 @@ SBT::createHitgroup NOT:WITH_SOPTIX_ACCEL only CustomPrimitiveArray implemented
 ----------------------------------------------------------------------------------
 
 **/
+
+
+
+
+
 void SBT::createHitgroup()
 {
     unsigned num_solid = foundry->getNumSolid();
@@ -1141,7 +1155,13 @@ void SBT::createHitgroup()
 
                 unsigned globalPrimIdx = primOffset + localPrimIdx ;
                 const CSGPrim* prim = foundry->getPrim( globalPrimIdx );
-                setPrimData( hg->data.prim, prim, globalPrimIdx );  // copy numNode, nodeOffset from CSGPrim into hg->data
+
+                int boundary = foundry->getPrimBoundary_(prim);
+                assert( boundary > -1 );
+
+                hg->data.globalPrimIdx_boundary = Pack_globalPrimIdx_boundary( globalPrimIdx, boundary );
+
+                setPrimData( hg->data.prim, prim );  // copy numNode, nodeOffset from CSGPrim into hg->data
                 unsigned check_sbt_offset = getOffset(gas_idx, localPrimIdx );
 
                 bool sbt_offset_expect = check_sbt_offset == sbt_offset ;
@@ -1203,7 +1223,7 @@ void SBT::setPrimData( CustomPrim& cp, const CSGPrim* prim )
 {
     cp.numNode = prim->numNode();
     cp.nodeOffset = prim->nodeOffset();
-    cp.globalPrimIdx = prim->globalPrimIdx();
+    //cp.globalPrimIdx = prim->globalPrimIdx();
 }
 
 void SBT::checkPrimData( CustomPrim& cp, const CSGPrim* prim)
@@ -1232,18 +1252,15 @@ Note similarity to SOPTIX_SBT::initHitgroup
 
 **/
 
-void SBT::setMeshData( TriMesh& tm, const SCUDA_MeshGroup* cmg, int j, int boundary, unsigned globalPrimIdx )
+void SBT::setMeshData( TriMesh& tm, const SCUDA_MeshGroup* cmg, int localPrimIdx )
 {
-    tm.boundary = boundary ;
+    int j = localPrimIdx ;
     tm.vertex = reinterpret_cast<float3*>( cmg->vtx.pointer(j) );
     tm.normal = reinterpret_cast<float3*>( cmg->nrm.pointer(j) );
     tm.indice = reinterpret_cast<uint3*>(  cmg->idx.pointer(j) );
-    tm.globalPrimIdx = globalPrimIdx ;
+    //tm.boundary = boundary ;
+    //tm.globalPrimIdx = globalPrimIdx ;
 }
 #endif
-
-
-
-
 
 

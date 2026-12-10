@@ -895,6 +895,7 @@ extern "C" __global__ void __closesthit__ch()
 
     OptixPrimitiveType type = optixGetPrimitiveType(); // HUH: getting type 0, when expect OPTIX_PRIMITIVE_TYPE_TRIANGLE
     const HitGroupData* hg = reinterpret_cast<HitGroupData*>( optixGetSbtDataPointer() );
+    unsigned globalPrimIdx_boundary = hg->globalPrimIdx_boundary ;
 
 #if defined(DEBUG_PIDX)
     //const uint3 idx = optixGetLaunchIndex();
@@ -905,7 +906,7 @@ extern "C" __global__ void __closesthit__ch()
     if(type == OPTIX_PRIMITIVE_TYPE_TRIANGLE || type == 0)  // WHY GETTING ZERO HERE ?
     {
         const TriMesh& mesh = hg->mesh ;
-        unsigned globalPrimIdx_boundary = (( mesh.globalPrimIdx & 0xffffu ) << 16 ) | ( mesh.boundary & 0xffffu ) ;
+        //unsigned globalPrimIdx_boundary = (( mesh.globalPrimIdx & 0xffffu ) << 16 ) | ( mesh.boundary & 0xffffu ) ;
         const unsigned prim_idx = optixGetPrimitiveIndex();
         const float2   barys    = optixGetTriangleBarycentrics();
 
@@ -996,7 +997,9 @@ extern "C" __global__ void __intersection__is()
 
     HitGroupData* hg  = (HitGroupData*)optixGetSbtDataPointer();
     int nodeOffset = hg->prim.nodeOffset ;
-    int globalPrimIdx = hg->prim.globalPrimIdx ;
+    //int globalPrimIdx = hg->prim.globalPrimIdx ;
+    const unsigned globalPrimIdx_boundary = hg->globalPrimIdx_boundary ;
+
 
     const CSGNode* node = params.geom.node + nodeOffset ;  // root of tree
     const float4* plan = params.geom.plan ;
@@ -1020,8 +1023,8 @@ extern "C" __global__ void __intersection__is()
         const float lposfphi = normalize_fphi(lpos);
 
         const unsigned hitKind = 0u ;     // only up to 127:0x7f : could use to customize how attributes interpreted
-        const unsigned boundary = node->boundary() ;  // all CSGNode in the tree for one CSGPrim tree have same boundary
-        const unsigned globalPrimIdx_boundary = (( globalPrimIdx & 0xffffu ) << 16 ) | ( boundary & 0xffffu ) ;
+        //const unsigned boundary = node->boundary() ;  // all CSGNode in the tree for one CSGPrim tree have same boundary
+        //const unsigned globalPrimIdx_boundary = (( globalPrimIdx & 0xffffu ) << 16 ) | ( boundary & 0xffffu ) ;
 
         if(optixReportIntersection( isect.w, hitKind))
         {
