@@ -187,11 +187,17 @@ int CSGOptiX::SimulateMain() // static
 {
     SProf::Add("CSGOptiX__SimulateMain_HEAD");
     SEventConfig::SetRGModeSimulate();
+
+#ifdef CXS_LOAD
     CSGFoundry* fd = CSGFoundry::Load();
+#else
+    SSim::Load();
+    CSGFoundry* fd = CSGFoundry::CreateFromSim();
+#endif
+
     CSGOptiX* cx = CSGOptiX::Create(fd) ;
     bool reset = true ;
     for(int i=0 ; i < SEventConfig::NumEvent() ; i++) cx->simulate(i, reset);
-    //SProf::UnsetTag();  // WIP: RELOCATED TO SEvt::endOfEvent then just after QSim__simulate_TAIL
     SProf::Add("CSGOptiX__SimulateMain_TAIL");
     SProf::Write();
     cx->write_Ctx_log();

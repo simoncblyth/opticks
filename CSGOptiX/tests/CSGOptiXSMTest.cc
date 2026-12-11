@@ -1,5 +1,5 @@
 /**
-CSGOptiXSMTest : used from cxs_min.sh 
+CSGOptiXSMTest : used from cxs_min.sh
 =========================================
 
 **/
@@ -9,8 +9,8 @@ CSGOptiXSMTest : used from cxs_min.sh
 
 int main(int argc, char** argv)
 {
-    OPTICKS_LOG(argc, argv); 
-    return CSGOptiX::SimulateMain(); 
+    OPTICKS_LOG(argc, argv);
+    return CSGOptiX::SimulateMain();
 }
 
 
