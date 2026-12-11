@@ -23,7 +23,12 @@ struct CSGPrim ;
 
 struct SFoundry
 {
-    virtual void upload()                                              = 0 ;
+    virtual int  getCSGMode() const                                    = 0 ;
+    virtual bool isOLD() const                                         = 0 ;
+    virtual bool isRPN() const                                         = 0 ;
+    virtual bool isCBT() const                                         = 0 ;
+
+    virtual void upload()                                               = 0 ;
     virtual const SDeviceGeometry* getDeviceGeometry() const             = 0 ;
 
     virtual std::string descBase() const                               = 0 ;

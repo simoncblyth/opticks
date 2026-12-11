@@ -22,6 +22,7 @@
 #include "OPT.h"
 #include "PIP.h"
 #include "SLOG.hh"
+#include "SCSGMode.h"
 
 const plog::Severity PIP::LEVEL = SLOG::EnvLevel("PIP", "DEBUG");
 
@@ -115,6 +116,8 @@ const char* PIP::desc() const
 {
     std::stringstream ss ;
     ss << "PIP "
+       << " cm: "  << CSGMode
+       << " cml: " << SCSGMode::Name(CSGMode)
        << " td:" << max_trace_depth
        << " pv:" << num_payload_values
        << " av:" << num_attribute_values
@@ -142,8 +145,9 @@ PIP::PIP
   used in the PTX, see CSGOptiX7.cu
 
 **/
-PIP::PIP(const char* src_path_, const Properties* properties_ )
+PIP::PIP(const char* src_path_, const Properties* properties_, int CSGMode_ )
     :
+    CSGMode( CSGMode_ ),
     max_trace_depth(MAX_TRACE_DEPTH),
     num_payload_values(2),     // see trace                  (prior to packPointer approach used 8)
     num_attribute_values(2),   // see __intersection__is     (prior to packPointer approach used 6)
@@ -213,9 +217,9 @@ std::string PIP::Desc()
 {
     std::stringstream ss ;
     ss
-       << "[PIP::Desc" << std::endl
-       << " PIP__CreateModule_optLevel    " << CreateModule_optLevel << std::endl
-       << " PIP__CreateModule_debugLevel  " << CreateModule_debugLevel << std::endl
+       << "[PIP::Desc" << "\n"
+       << " PIP__CreateModule_optLevel    " << CreateModule_optLevel << "\n"
+       << " PIP__CreateModule_debugLevel  " << CreateModule_debugLevel << "\n"
        << "]PIP::Desc" << std::endl
        ;
 
@@ -401,6 +405,17 @@ void PIP::destroyMissPG()
 
 
 
+const char* PIP::CreateHitGroupPG_entryFunctionNameIS(int csg_mode)  // static
+{
+    const char* IS = nullptr ;
+    switch(csg_mode)
+    {
+        case CSGMode_OLD:  IS = IS_OLD ; break ;
+        case CSGMode_CBT:  IS = IS_CBT ; break ;
+        case CSGMode_RPN:  IS = IS_RPN ; break ;
+    }
+    return IS ;
+}
 
 /**
 PIP::createHitgroupPG
@@ -410,11 +425,14 @@ PIP::createHitgroupPG
 
 void PIP::createHitgroupPG()
 {
+    const char* IS = CreateHitGroupPG_entryFunctionNameIS(CSGMode);
+    assert(IS);
+
     OptixProgramGroupDesc desc = {};
     desc.kind = OPTIX_PROGRAM_GROUP_KIND_HITGROUP;
 
     desc.hitgroup.moduleIS            = module ;
-    desc.hitgroup.entryFunctionNameIS =  IS ;
+    desc.hitgroup.entryFunctionNameIS = IS ;
 
     desc.hitgroup.moduleCH            = module  ;
     desc.hitgroup.entryFunctionNameCH = CH ;

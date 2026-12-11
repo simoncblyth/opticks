@@ -62,7 +62,7 @@ using std::signbit ;
 #endif
 
 #include "srpn.h"
-#include "s_RPN.h"
+#include "srpn_traits.h"
 
 // new impl
 #include "csg_span.h"
@@ -983,11 +983,11 @@ void intersect_tree_alt<srpn_traits>(
             //printf("//intersect_tree_alt.RPN  nodeIdx %d CSG::Name %10s  \n", nodeIdx, CSG::Name(typecode) );
             assert( typecode > CSG_ZERO ); // NO BLANKS IN RPN
 #endif
-            bool node_or_leaf = typecode >= CSG_NODE ;
+            bool listnode_or_leaf = typecode >= CSG_NODE ;
             int listprim = typecode >= CSG_NODE && typecode < CSG_LEAF ? nd->listprim() : 0 ;
             // listnode must increment past its prim
 
-            if(node_or_leaf)
+            if(listnode_or_leaf)
             {
                 float4 nd_isect = make_float4(0.f, 0.f, 0.f, 0.f) ;
                 bool nd_valid_isect(false);

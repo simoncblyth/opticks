@@ -96,8 +96,8 @@ CreateFromSim now creates an alternative foundry when the below envvar is define
 #include "SLabel.h"
 #include "SScene.h"
 
-
 #include "OpticksCSG.h"
+#include "SCSGMode.h"
 #include "CSGSolid.h"
 
 #include "CU.h"
@@ -134,8 +134,8 @@ std::string CSGFoundry::descComp() const
 
 
 
-CSGFoundry* CSGFoundry::INSTANCE = nullptr ;
-CSGFoundry* CSGFoundry::Get(){ return INSTANCE ; }
+CSGFoundry* CSGFoundry::LAST_CREATED_INSTANCE = nullptr ;
+CSGFoundry* CSGFoundry::Get(){ return LAST_CREATED_INSTANCE ; }
 
 
 /**
@@ -172,14 +172,13 @@ CSGFoundry::CSGFoundry()
     origin(nullptr),
     elv(nullptr),
     save_opt(ssys::getenvvar(SAVE_OPT)),
-    alt(nullptr),
-    mode(nullptr)
+    sibling(nullptr)
 {
     LOG_IF(fatal, sim == nullptr) << "must SSim::Create before CSGFoundry::CSGFoundry " ;
     assert(sim);
 
     init();
-    INSTANCE = this ;
+    LAST_CREATED_INSTANCE = this ;
 }
 
 /**
@@ -198,7 +197,7 @@ void CSGFoundry::init()
     plan.reserve(IMAX);
     tran.reserve(IMAX);
     itra.reserve(IMAX);
-    inst.reserve(IMAX); // inst added July 2022
+    inst.reserve(IMAX);
 
     smeta::Collect(meta, "CSGFoundry::init");
 
@@ -220,8 +219,11 @@ std::string CSGFoundry::brief() const
 }
 std::string CSGFoundry::desc() const
 {
+    const char* CSGModeLabel = getCSGModeLabel();
     std::stringstream ss ;
     ss << "CSGFoundry "
+       << " CSGMode " << getCSGMode()
+       << " CSGModeLabel " << ( CSGModeLabel ? CSGModeLabel : "-" )
        << " num_total " << getNumSolidTotal()
        << " num_solid " << solid.size()
        << " num_prim " << prim.size()
@@ -364,9 +366,8 @@ bool CSGFoundry::isSolidTrimesh(int gas_idx) const
 
 
 
-
 /**
-CSGFoundry::CopyNames
+CSGFoundry::CopyMeta
 -----------------------
 
 Note that there is no accounting for selections to changing the used
@@ -375,8 +376,9 @@ what selection is applied.
 
 **/
 
-void CSGFoundry::CopyNames( CSGFoundry* dst, const CSGFoundry* src ) // static
+void CSGFoundry::CopyMeta( CSGFoundry* dst, const CSGFoundry* src ) // static
 {
+    CopyCSGMode(  dst, src );
     CopyMeshName( dst, src );
     dst->mtime = src->mtime ;
 }
@@ -2656,7 +2658,9 @@ const char* CSGFoundry::RELDIR = "CSGFoundry"  ;
 const char* CSGFoundry::RELDIR_RPN = "CSGFoundry_RPN"  ;
 const char* CSGFoundry::getRELDIR() const
 {
-    return isRPN() ? RELDIR_RPN : RELDIR ;
+    //return isRPN() ? RELDIR_RPN : RELDIR ;
+    return RELDIR ;
+    // changing RELDIR is too extreme - instead carry CSGMode in metadata, not directory name
 }
 
 
@@ -2905,13 +2909,13 @@ template void CSGFoundry::setMeta<float>(const char*, float );
 template void CSGFoundry::setMeta<double>(const char*, double );
 template void CSGFoundry::setMeta<std::string>(const char*, std::string );
 
-template <typename T> T CSGFoundry::getMeta( const char* key, T fallback){ return NP::GetMeta(meta, key, fallback );  }
+template <typename T> T CSGFoundry::getMeta( const char* key, T fallback) const { return NP::GetMeta(meta, key, fallback );  }
 
-template int         CSGFoundry::getMeta<int>(const char*, int );
-template unsigned    CSGFoundry::getMeta<unsigned>(const char*, unsigned );
-template float       CSGFoundry::getMeta<float>(const char*, float );
-template double      CSGFoundry::getMeta<double>(const char*, double );
-template std::string CSGFoundry::getMeta<std::string>(const char*, std::string );
+template int         CSGFoundry::getMeta<int>(const char*, int ) const ;
+template unsigned    CSGFoundry::getMeta<unsigned>(const char*, unsigned ) const ;
+template float       CSGFoundry::getMeta<float>(const char*, float ) const ;
+template double      CSGFoundry::getMeta<double>(const char*, double ) const ;
+template std::string CSGFoundry::getMeta<std::string>(const char*, std::string ) const ;
 
 bool CSGFoundry::hasMeta() const {  return meta.empty() == false ; }
 const std::string& CSGFoundry::getMeta() const { return meta ; }
@@ -3203,29 +3207,39 @@ combinatoric explosion of intersection impl via simplifying assumptions:
 
 * note that CSGPrim are used in both cases - which is a bit confusing
 
-CSGFoundry::CreateFromSim now creates an additional alternative
-CSGFoundry instance with CSGNode serialization ordering changed to RPN instead
-of the normal CBT. Note that this does not only effect the CSGNode
-but also the CSGPrim, which are RPN specific as they must refer to different
-CSGNode.  Thus the entire alternative CSGFoundry must be used together
-with RPN intersection algorithms and srpn.h nodes.
+CSGFoundry::CreateFromSim now creates different flavored CSGFoundry
+depending on OPTICKS_CSG_MODE envvar at creation time.
+
+The serialization order not only effects the CSGNode but also the CSGPrim,
+as the CSGPrim has different (numNode,nodeOffset) referring to the CSGNode/srpn.
+Thus entirely separate CSGFoundry must be used together with the appropriate CBT
+or RPN intersection algorithms.
+
+OPTICKS_CSG_MODE envvar controls the flavor of CSGFoundry created which in turn
+controls the CSG serialization order and the CSG intersection implementation used.
+
++-----------------------+-------------+---------------------+-----------------------------------------------+
+|  OPTICKS_CSG_MODE     |   CSGMode   |  intersect source   |  impl notes                                   |
++=======================+=============+=====================+===============================================+
+| unset or "OLD"        |   "OLD"     | CSGOptiX7.cu        |  legacy non-templated                         |
++-----------------------+-------------+---------------------+-----------------------------------------------+
+| "CBT"                 |   "CBT"     | CSGOptiX7_alt.cu    |  CSGNode_traits with CSGNode                  |
++-----------------------+-------------+---------------------+-----------------------------------------------+
+| "RPN"                 |   "RPN"     | CSGOptiX7_alt.cu    |  srpn_traits with srpn                        |
++-----------------------+-------------+---------------------------------------------------------------------+
 
 **/
 
 
 CSGFoundry* CSGFoundry::CreateFromSim() // static
 {
-    //const char* csg_alt = SGeoConfig::CSGAlt();
-    //LOG(LEVEL) << "[ csg_alt " << ( csg_alt ? csg_alt : "-" ) ;
+    int CSGMode = SGeoConfig::CSGMode();
+    const char* CSGModeLabel = SGeoConfig::CSGModeLabel();
 
-    LOG(LEVEL) << "[" ;
-
-    CSGFoundry* fd_cbt = CreateFromSim_("CBT");
-    CSGFoundry* fd_rpn = CreateFromSim_("RPN");
-    fd_cbt->setAlt(fd_rpn);
-
+    LOG(info) << " OPTICKS_CSG_MODE[" << CSGModeLabel << "]" ;
+    CSGFoundry* fd = CreateFromSim_(CSGMode);
     LOG(LEVEL) << "]" ;
-    return fd_cbt ;
+    return fd ;
 }
 
 /**
@@ -3237,17 +3251,49 @@ Instanciation grabs the (SSim)sim instance
 **/
 
 
-CSGFoundry* CSGFoundry::CreateFromSim_(const char* csg_mode) // static
+CSGFoundry* CSGFoundry::CreateFromSim_(int CSGMode) // static
 {
-    assert(csg_mode);
     assert(SSim::Get() != nullptr);
     CSGFoundry* fd = new CSGFoundry ;
-    fd->setCSGMode(csg_mode);
+    fd->setCSGMode(CSGMode);
     CSGImport*  im = new CSGImport(fd);
     im->import_();
+
     return fd ;
 }
 
+
+void CSGFoundry::CopyCSGMode( CSGFoundry* dst, const CSGFoundry* src ) // static
+{
+    dst->setCSGMode( src->getCSGMode() );
+}
+
+void CSGFoundry::setCSGMode(int CSGMode)
+{
+    setMeta<int>("CSGMode", CSGMode );
+}
+
+/**
+CSGFoundry::getCSGMode
+-----------------------
+
+When there is no CSGMode metadata - for example when loading
+from an old geometry folder, the CSGMode defaults to OLD.
+
+**/
+
+int  CSGFoundry::getCSGMode() const
+{
+    int mode = getMeta<int>("CSGMode", CSGMode_OLD );
+    assert( mode > -1 );
+    return mode ;
+}
+
+const char*  CSGFoundry::getCSGModeLabel() const {  return SCSGMode::Name(getCSGMode()) ;   }
+
+bool CSGFoundry::isOLD() const { return SCSGMode::IsOLD(getCSGMode()); }
+bool CSGFoundry::isCBT() const { return SCSGMode::IsCBT(getCSGMode()); }
+bool CSGFoundry::isRPN() const { return SCSGMode::IsRPN(getCSGMode()); }
 
 
 
@@ -3281,11 +3327,10 @@ CSGFoundry* CSGFoundry::Load() // static
 {
     SProf::Add("CSGFoundry__Load_HEAD");
 
-
-
     LOG(LEVEL) << "[ argumentless " ;
     CSGFoundry* src = CSGFoundry::Load_() ;
     if(src == nullptr) return nullptr ;
+
 
     SGeoConfig::GeometrySpecificSetup(src->id);
 
@@ -3550,12 +3595,35 @@ void CSGFoundry::upload()
     LOG_IF(fatal, is_uploaded_0) << "HAVE ALREADY UPLOADED : THIS CANNOT BE DONE MORE THAN ONCE " ;
     assert(is_uploaded_0 == false);
 
-    // allocates and copies
-    dgeom.init();
+    dgeom.init();  // sets all pointers to nullptr
+
+    // allocates on device and copies there
     dgeom.prim = prim.size() > 0 ? CU::UploadArray<CSGPrim>(prim.data(), prim.size() ) : nullptr ;
-    dgeom.node = node.size() > 0 ? CU::UploadArray<CSGNode>(node.data(), node.size() ) : nullptr ;
-    dgeom.plan = plan.size() > 0 ? CU::UploadArray<float4>(plan.data(), plan.size() ) : nullptr ;
-    dgeom.itra = itra.size() > 0 ? CU::UploadArray<qat4>(itra.data(), itra.size() ) : nullptr ;
+    // hmm - maybe doing this with spri.h for RPN would be clearer - after asserting the numNode/nodeOffset/bbox are the same ?
+
+    if(isCBT() || isOLD())
+    {
+        dgeom.plan = plan.size() > 0 ? CU::UploadArray<float4>(plan.data(), plan.size() ) : nullptr ;
+        dgeom.itra = itra.size() > 0 ? CU::UploadArray<qat4>(itra.data(), itra.size() ) : nullptr ;
+        dgeom.node = node.size() > 0 ? CU::UploadArray<CSGNode>(node.data(), node.size() ) : nullptr ;
+        dgeom.node_rpn = nullptr ;
+        dgeom.parm_rpn = nullptr ;
+    }
+    else if(isRPN())
+    {
+        assert(rpn);
+        dgeom.node = nullptr ;
+        dgeom.plan     = rpn->plan.size() > 0 ? CU::UploadArray<float4>( rpn->plan.data(), rpn->plan.size() ) : nullptr ;
+        dgeom.itra     = rpn->itra.size() > 0 ? CU::UploadArray<qat4>(   rpn->itra.data(), rpn->itra.size() ) : nullptr ;
+        dgeom.node_rpn = rpn->node.size() > 0 ? CU::UploadArray<srpn>(   rpn->node.data(), rpn->node.size() ) : nullptr ;
+        dgeom.parm_rpn = rpn->parm.size() > 0 ? CU::UploadArray<sparm>(  rpn->parm.data(), rpn->parm.size() ) : nullptr ;
+    }
+    else
+    {
+        LOG(fatal) << " ABORT - CSGFoundry must be CBT or RPN " ;
+        assert(0);
+    }
+
 
     bool is_uploaded_1 = dgeom.is_uploaded();
     LOG_IF(fatal, !is_uploaded_1) << "FAILED TO UPLOAD" ;
@@ -3791,43 +3859,18 @@ void CSGFoundry::exportTreeSceneFrame( SGLM* gm ) const
 
 
 
-void CSGFoundry::setAlt( CSGFoundry* fd_alt )
+void CSGFoundry::setSibling( CSGFoundry* fd_sib )
 {
-    alt = fd_alt ;
+    sibling = fd_sib ;
 }
-CSGFoundry* CSGFoundry::getAlt() const
+CSGFoundry* CSGFoundry::getSibling() const
 {
-    return alt ;
+    return sibling ;
 }
-
-/**
-CSGFoundry::setCSGMode
----------------------------------
-
-This is invoked on fd_alt from CSGFoundry::CreateFromSim
-
-**/
-
-
-void CSGFoundry::setCSGMode(const char* mode_ )
+bool CSGFoundry::hasSibling() const
 {
-    mode = mode_ ? strdup(mode_) : nullptr ;
+    return sibling != nullptr ;
 }
-const char* CSGFoundry::getCSGMode() const
-{
-    return mode ;
-}
-
-bool CSGFoundry::isRPN() const
-{
-    return mode && 0 == strcmp(mode, "RPN") ;
-}
-
-bool CSGFoundry::isCBT() const
-{
-    return mode && 0 == strcmp(mode, "CBT") ;
-}
-
 
 
 

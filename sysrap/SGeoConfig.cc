@@ -14,6 +14,7 @@
 #include "SGeoConfig.hh"
 #include "SName.h"
 #include "SLabel.h"
+#include "SCSGMode.h"
 
 #include "SLOG.hh"
 
@@ -21,7 +22,7 @@ const plog::Severity SGeoConfig::LEVEL = SLOG::EnvLevel("SGeoConfig", "DEBUG");
 
 
 const char* SGeoConfig::_GEOM = ssys::getenvvar(kGEOM, nullptr );
-const char* SGeoConfig::_CSGAlt = ssys::getenvvar(kCSGAlt, nullptr );
+int         SGeoConfig::_CSGMode = SCSGMode::Type(ssys::getenvvar(kCSGMode, "OLD" ));
 unsigned long long SGeoConfig::_EMM = SBit::FromEString(kEMM, "~0");
 const char* SGeoConfig::_ELVSelection   = ssys::getenvvar(kELVSelection, nullptr );
 const char* SGeoConfig::_SolidSelection = ssys::getenvvar(kSolidSelection, nullptr );
@@ -31,7 +32,8 @@ const char* SGeoConfig::_ArglistPath    = ssys::getenvvar(kArglistPath  , nullpt
 const char* SGeoConfig::_CXSkipLV       = ssys::getenvvar(kCXSkipLV  , nullptr );
 const char* SGeoConfig::_CXSkipLV_IDXList = ssys::getenvvar(kCXSkipLV_IDXList, nullptr );
 
-void SGeoConfig::SetCSGAlt(        const char* ca){  _CSGAlt         = ca ? strdup(ca) : nullptr ; }
+void SGeoConfig::SetCSGMode(       const char* cm){  _CSGMode        = SCSGMode::Type(cm) ; }
+
 void SGeoConfig::SetELVSelection(  const char* es){  _ELVSelection   = es ? strdup(es) : nullptr ; }
 void SGeoConfig::SetSolidSelection(const char* ss){  _SolidSelection = ss ? strdup(ss) : nullptr ; }
 void SGeoConfig::SetSolidTrimesh(  const char* st){  _SolidTrimesh   = st ? strdup(st) : nullptr ; }
@@ -49,8 +51,15 @@ const char* SGeoConfig::CXSkipLV_IDXList(){  return _CXSkipLV_IDXList ? _CXSkipL
 
 
 const char* SGeoConfig::GEOM(){           return _GEOM ; }
-const char* SGeoConfig::CSGAlt(){         return _CSGAlt ; }
 const char* SGeoConfig::ELVSelection(){   return _ELVSelection ; }
+
+int           SGeoConfig::CSGMode(){        return _CSGMode ; }
+const char*   SGeoConfig::CSGModeLabel(){   return SCSGMode::Name(_CSGMode) ; }
+
+bool SGeoConfig::CSGMode_IsOLD(){ return CSGMode() == CSGMode_OLD ; }
+bool SGeoConfig::CSGMode_IsRPN(){ return CSGMode() == CSGMode_RPN ; }
+bool SGeoConfig::CSGMode_IsCBT(){ return CSGMode() == CSGMode_CBT ; }
+
 
 
 /**

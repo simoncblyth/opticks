@@ -81,8 +81,8 @@ std::string CSGCopy::desc() const
         << dst->desc()
         << std::endl
         ;
-    std::string s = ss.str();
-    return s ;
+    std::string str = ss.str();
+    return str ;
 }
 
 CSGCopy::~CSGCopy()
@@ -116,7 +116,7 @@ to implementing Prim selection so must not descend to very low level cloning.
 
 void CSGCopy::copy()
 {
-    CSGFoundry::CopyNames(dst, src );
+    CSGFoundry::CopyMeta(dst, src );
     // No accounting for selection changing the number of names
     // as these are LV level names. The LV idx are regarded as
     // external and unchanged no matter the selection, unlike gas_idx.

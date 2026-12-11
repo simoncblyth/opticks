@@ -14,6 +14,8 @@ struct CSGPrim ;
 struct CSGNode ;
 struct float4 ;
 struct qat4 ;
+struct sparm ;
+struct srpn ;
 
 #if defined(__CUDACC__) || defined(__CUDABE__)
 #else
@@ -29,13 +31,17 @@ struct __align__(16) SDeviceGeometry
     // 64-bit (8 byte) pointers and handles : need pairs of them to stay 16-byte aligned
 
     CSGSolid*  solid ;
-    CSGPrim*   prim ;
+    CSGPrim*   prim ;   // prim is needed on device for both CBT and RPN
 
     CSGNode*   node ;
     float4*    plan ;
 
     qat4*      tran ;  // note tran not needed on device - only inverse-tran itra is needed
     qat4*      itra ;
+
+    // these two are only used for RPN serialization
+    srpn*      node_rpn ;
+    sparm*     parm_rpn ;
 
 
 #if defined(__CUDACC__) || defined(__CUDABE__)
@@ -58,11 +64,13 @@ inline void SDeviceGeometry::init()
     plan = nullptr ;
     tran = nullptr ;
     itra = nullptr ;
+    node_rpn = nullptr ;
+    parm_rpn = nullptr ;
 }
 
 inline bool SDeviceGeometry::is_uploaded() const
 {
-    return prim != nullptr && node != nullptr ;
+    return prim != nullptr ;  // prim is needed on device for both CBT and RPN
 }
 
 
@@ -78,6 +86,8 @@ inline std::string SDeviceGeometry::detail() const
         << std::setw(20) << " plan " << std::setw(10) << plan  << "\n"
         << std::setw(20) << " tran " << std::setw(10) << tran  << "\n"
         << std::setw(20) << " itra " << std::setw(10) << itra  << "\n"
+        << std::setw(20) << " node_rpn " << std::setw(10) << node_rpn  << "\n"
+        << std::setw(20) << " parm_rpn " << std::setw(10) << parm_rpn  << "\n"
         << "]SDeviceGeometry::detail\n"
         ;
     std::string str = ss.str();

@@ -535,6 +535,8 @@ set(HEADERS
 
     SDir.h
     SRG.h
+    SCSGMode.h
+
     SCAM.h
     SBAS.h
 
@@ -635,6 +637,7 @@ list(APPEND HEADERS
 s_RPN.h
 spri.h
 srpn.h
+srpn_traits.h
 srpn_error.h
 srpn_tranche.h
 sparm.h

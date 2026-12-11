@@ -3,118 +3,36 @@
 s_RPN.h
 ========
 
+NB upload handled by CSGFoundry::upload for RPN flavor CSGFoundry
 
 **/
 
-#include "sn.h"
-#include "spri.h"
 #include "srpn.h"
 #include "sparm.h"
 #include "sqat4.h"
 
-#if defined(__CUDACC__) || defined(__CUDABE__)
-#    define SRPN_METHOD __host__ __device__ __forceinline__
-#else
-#    define SRPN_METHOD inline
-#endif
-
-
-#if defined(__CUDACC__) || defined(__CUDABE__)
-#else
+#include "spri.h"
+#include "sn.h"
 #include <cassert>
 #include <vector>
 #include "NPFold.h"
-#endif
-
-
-/**
-srpn_traits
-------------
-
-Traits aiming to allow testing alternate node impl without lots of code duplication.
-NB accessors must follow signatures of CSGNode_traits from CSGNode.h
-
-
-
-Q: With CBT CSG compound nodes including the root node of boolean trees
-   "subNum" (added for listnodes) carries the total number of nodes of the CBT,
-   what is the RPN equivalent ?
-
-A: presumably : leftspan + rightspan + 1 ?
-
-
-
-
-**/
-
-
-struct srpn_traits
-{
-    using NodeType = srpn ;
-    using NodePtr = const srpn* ;
-    static constexpr bool RPN = true ;
-
-    SRPN_METHOD static int GetNumNode(const NodePtr first, const NodePtr last)
-    {
-        return static_cast<int>(last - first) + 1 ;
-    }
-
-    SRPN_METHOD static NodePtr GetRoot(const NodePtr first, const NodePtr last)
-    {
-        return first->is_listnode() ? first : last ;
-    }
-
-    SRPN_METHOD static void GetParm(NodePtr node, quad& q0, quad& q1, const sparm* parm)
-    {
-        int idx = node->index();
-        q0 = parm[idx].q0 ;
-        q1 = parm[idx].q1 ;
-    }
-
-    SRPN_METHOD static const qat4* GetItra(NodePtr node, const qat4* itra)
-    {
-        return node->is_identity_transform() ? nullptr : itra + node->index() ;     // index is 0-based  - only non-identity transforms are stored
-    }
-
-    SRPN_METHOD static  int GetListPrimCount(NodePtr node)
-    {
-        return node->listprim();
-    }
-    SRPN_METHOD static  int GetListPrimOffset(NodePtr node)
-    {
-        return 1 ; // with RPN the prim immediately follow the listnode
-    }
-    SRPN_METHOD static  NodePtr  GetListPrimNode(NodePtr node, NodePtr /*root*/, int offset, int idx )
-    {
-        return node + offset + idx ;
-    }
-
-};
 
 
 struct s_RPN
 {
-#if defined(__CUDACC__) || defined(__CUDABE__)
-    srpn*   node ;
-    sparm*  parm ;
-    qat4*   itra ;
-    float4* plan ;
+    enum { IMAX = 50000 } ;
 
-    unsigned num_node ;
-    unsigned num_parm ;
-    unsigned num_itra ;
-    unsigned num_plan ;
-#else
-    srpn*  d_node ;
-    sparm* d_parm ;
-    qat4*  d_itra ;
+    std::vector<spri>   pri ;   // same info as CSGPrim
 
-    std::vector<spri>   pri ;
     std::vector<srpn>   node ;
     std::vector<sparm>  parm ;
     std::vector<qat4>   itra ;
     std::vector<float4> plan ;   // WIP - HMM would need to get planIdx planNum from q0
+
     std::vector<int>    lvid ;   // debug only
+
+    s_RPN();
+    void init();
 
     int  add_pri( int nn );   // declares the next nn add_node belong to this pri
     void add_node( const sn* nd, const double* v_data );
@@ -136,14 +54,25 @@ struct s_RPN
     std::string desc() const ;
     std::string desc_pri(int priIdx) const;
 
-    void upload();
-#endif
 
 };
 
+inline s_RPN::s_RPN()
+{
+    init();
+}
 
-#if defined(__CUDACC__) || defined(__CUDABE__)
-#else
+inline void s_RPN::init()
+{
+    pri.reserve(IMAX);
+    node.reserve(IMAX);
+    parm.reserve(IMAX);
+    itra.reserve(IMAX);
+    plan.reserve(IMAX);
+}
+
+
+
 inline int s_RPN::add_pri( int numNode )
 {
     int priIdx = pri.size();
@@ -291,10 +220,3 @@ inline std::string s_RPN::desc_pri(int priIdx) const
     return str ;
 }
 
-
-inline void s_RPN::upload()
-{
-}
-
-
-#endif

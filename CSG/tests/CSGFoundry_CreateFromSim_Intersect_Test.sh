@@ -16,9 +16,6 @@ name=CSGFoundry_CreateFromSim_Intersect_Test
 bin=$name
 script=$name.py
 
-export OPTICKS_CSG_ALT=RPN
-# changes CSGFoundry::CreateFromSim to create an additional
-# alternative RPN enabled foundry for experimentation
 
 srcd=$HOME/.opticks/GEOM
 External_CFBaseFromGEOM=${GEOM}_CFBaseFromGEOM

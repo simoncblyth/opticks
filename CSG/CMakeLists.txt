@@ -127,6 +127,11 @@ list(APPEND INTERSECT_HEADERS
     csg_intersect_node.h
     csg_intersect_tree.h
 
+    csg_intersect_leaf_alt.h
+    csg_intersect_node_alt.h
+    csg_intersect_tree_alt.h
+
+
     csg_intersect_leaf_box3.h
     csg_intersect_leaf_convexpolyhedron.h
     csg_intersect_leaf_cylinder.h
@@ -157,6 +162,9 @@ list(APPEND INTERSECT_HEADERS
     csg_tranche.h
     csg_error.h
     csg_postorder.h
+
+    csg_span.h
+    csg_isect.h
 
     f4_stack.h
 )

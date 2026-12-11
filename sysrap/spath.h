@@ -66,6 +66,7 @@ public:
     static bool LooksUnresolved0( const char* path , const char* _path );
     static const char* ResolveTopLevel( const char* spec );
     static const char* ResolveWithSuffix( const char* spec, const char* suffix );
+    static const char* ResolveWithSuffix( const char* spec, const char* extra, const char* suffix );
 
 
     static bool StartsWith( const char* s, const char* q);
@@ -632,7 +633,15 @@ inline const char* spath::ResolveWithSuffix( const char* spec, const char* suffi
     return ResolveTopLevel(spec_suffix.c_str());
 }
 
-
+inline const char* spath::ResolveWithSuffix( const char* spec, const char* extra, const char* suffix )
+{
+    std::stringstream ss ;
+    ss << spec ;
+    if(extra)  ss << extra  ;
+    if(suffix) ss << suffix ;
+    std::string spec_extra_suffix = ss.str();
+    return ResolveTopLevel(spec_extra_suffix.c_str());
+}
 
 
 

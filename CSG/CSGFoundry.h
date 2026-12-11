@@ -99,6 +99,7 @@ plan
 
 struct CSG_API CSGFoundry : public SFoundry
 {
+
     static const plog::Severity LEVEL ;
     static const int  VERBOSE ;
     static const unsigned IMAX ;
@@ -111,10 +112,22 @@ struct CSG_API CSGFoundry : public SFoundry
 
     const char* descELV() const ;
 
-
     static bool Load_saveAlt ;
+
     static CSGFoundry* CreateFromSim();
-    static CSGFoundry* CreateFromSim_(const char* csg_config);
+    static CSGFoundry* CreateFromSim_(int csgmode);
+
+    static void   CopyCSGMode( CSGFoundry* dst, const CSGFoundry* src );
+    void          setCSGMode(int csgmode);
+    int           getCSGMode() const ;
+    const char*   getCSGModeLabel() const ;
+
+    bool        isRPN() const ;
+    bool        isCBT() const ;
+    bool        isOLD() const ;
+
+
+
 
     static CSGFoundry* Load();
     static CSGFoundry* CopySelect(const CSGFoundry* src, const SBitSet* elv );
@@ -132,7 +145,7 @@ struct CSG_API CSGFoundry : public SFoundry
     bool is_dump_lvn(const char* lvn) const ;
 
 
-    static CSGFoundry* INSTANCE ;
+    static CSGFoundry* LAST_CREATED_INSTANCE ;
     static CSGFoundry* Get() ;
 
     static constexpr const char* SAVE_OPT = "CSGFoundry__SAVE_OPT" ;
@@ -369,7 +382,7 @@ struct CSG_API CSGFoundry : public SFoundry
 
 
     template <typename T> void setMeta( const char* key, T value );
-    template <typename T> T    getMeta( const char* key, T fallback);
+    template <typename T> T    getMeta( const char* key, T fallback) const ;
     bool hasMeta() const ;
 
     void kludgeScalePrimBBox( const char* label, float dscale );
@@ -382,7 +395,7 @@ struct CSG_API CSGFoundry : public SFoundry
     bool isSolidTrimesh_posthoc_kludge(int gas_idx) const ;  // see SGeoConfig::SolidTrimesh
     bool isSolidTrimesh(int gas_idx) const ;  // see notes/issues/flexible_forced_triangulation.rst
 
-    static void CopyNames(    CSGFoundry* dst, const CSGFoundry* src );
+    static void CopyMeta(     CSGFoundry* dst, const CSGFoundry* src );
     static void CopyMeshName( CSGFoundry* dst, const CSGFoundry* src );
 
     void getMeshName( std::vector<std::string>& mname ) const ;
@@ -428,13 +441,9 @@ struct CSG_API CSGFoundry : public SFoundry
 
 
 
-    void        setAlt(CSGFoundry* fd);
-    CSGFoundry* getAlt() const ;
-
-    void        setCSGMode(const char* mode);
-    const char* getCSGMode() const ;
-    bool        isRPN() const ;
-    bool        isCBT() const ;
+    void        setSibling(CSGFoundry* fd);
+    CSGFoundry* getSibling() const ;
+    bool        hasSibling() const ;
 
 
 
@@ -484,8 +493,7 @@ struct CSG_API CSGFoundry : public SFoundry
     const SBitSet*    elv ;
     const char* save_opt ;
 
-    CSGFoundry* alt ;  // experimental alternative geometry
-    const char* mode ; // eg alternative CSG mode "RPN"
+    CSGFoundry* sibling ;  // experimental alternative geometry
 
 
 };

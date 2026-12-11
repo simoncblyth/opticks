@@ -75,11 +75,8 @@ struct Kensler_LUT
         // 4. Use 64-bit Bit Field Extract intrinsic.
         // Extracts 4 bits from 'target_64bit' starting at 'bit_pos' in a single operation.
 
-#if defined(__CUDACC__) || defined(__CUDABE__)
-        return (int)__bfe64(target_64bit, bit_pos, 4);
-#else
+        //return (int)__bfe64(target_64bit, bit_pos, 4);  // no such intrinsic
         return (int)((target_64bit >> bit_pos) & 0x0FULL);
-#endif
     }
 };
 

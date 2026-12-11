@@ -51,6 +51,7 @@ HMM: looking like getting qudarap/qsim.h to work with OptiX < 7 is more effort t
 #include "spath.h"
 #include "smeta.h"
 #include "SProf.hh"
+#include "SCSGMode.h"
 
 #include "SGLM.h"
 #include "NP.hh"
@@ -422,16 +423,17 @@ CSGOptiX::CSGOptiX(const SFoundry* foundry_)
     sglm(SGLM::Get()),
     flight(SGeoConfig::FlightConfig()),
     foundry(foundry_),
+    is_OLD(foundry->isOLD()),
     outdir(SEventConfig::OutFold()),
     optixsuffix(".optixir"),   // .ptx OR .optixir
 #ifdef CONFIG_Debug
-    _optixpath("${CSGOptiX__optixpath:-$OPTICKS_PREFIX/optix/objects-Debug/CSGOptiX_OPTIX/CSGOptiX7}"),
+    _optixpath("$OPTICKS_PREFIX/optix/objects-Debug/CSGOptiX_OPTIX/CSGOptiX7"),
 #elif CONFIG_Release
-    _optixpath("${CSGOptiX__optixpath:-$OPTICKS_PREFIX/optix/objects-Release/CSGOptiX_OPTIX/CSGOptiX7}"),
+    _optixpath("$OPTICKS_PREFIX/optix/objects-Release/CSGOptiX_OPTIX/CSGOptiX7"),
 #else
     _optixpath(nullptr),
 #endif
-    optixpath(_optixpath ? spath::ResolveWithSuffix(_optixpath, optixsuffix) : nullptr),
+    optixpath( spath::ResolveWithSuffix(_optixpath, (is_OLD ? "" : "_alt" ), optixsuffix) ),
     tmin_model(ssys::getenvfloat("TMIN",0.1)),    // CAUTION: tmin very different in rendering and simulation
     kernel_count(0u),
     raygenmode(SEventConfig::RGMode()),
@@ -504,8 +506,6 @@ void CSGOptiX::initMeta()
     SEvt::SetRunMeta<int64_t>("optixpath_age_secs", age_secs );
     SEvt::SetRunMeta<int64_t>("optixpath_age_days", age_days );
 
-
-
 }
 
 
@@ -536,12 +536,16 @@ Instanciate PIP pipeline
 
 void CSGOptiX::initPIP()
 {
+    int CSGMode = foundry->getCSGMode();
+    const char* CSGModeLabel = SCSGMode::Name(CSGMode);
     LOG(LEVEL) << "["  ;
     LOG(LEVEL)
         << " optixpath " << ( optixpath ? optixpath : "-" )
+        << " CSGMode " << CSGMode
+        << " CSGModeLabel " << ( CSGModeLabel ? CSGModeLabel : "-" )
         ;
 
-    pip = new PIP(optixpath, ctx->props ) ;
+    pip = new PIP(optixpath, ctx->props, CSGMode ) ;
     LOG(LEVEL) << "]" ;
 }
 
@@ -618,7 +622,7 @@ void CSGOptiX::initGeometry()
     LOG_IF(fatal, !is_uploaded) << " must upload CSGFoundry geometry before CSGOptiX::initGeometry " ;
     assert(is_uploaded);
 
-    params->geom = *dgeom ;
+    params->geom = *dgeom ;  // bunch of device pointers
 
     LOG(LEVEL) << "[ sbt.setFoundry " ;
     sbt->setFoundry(foundry);

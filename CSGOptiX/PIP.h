@@ -21,6 +21,7 @@ struct PIP
     static const plog::Severity LEVEL ;
     static const int MAX_TRACE_DEPTH ;
 
+    int      CSGMode ;
     unsigned max_trace_depth ;
     unsigned num_payload_values ;
     unsigned num_attribute_values ;
@@ -60,7 +61,7 @@ struct PIP
 
 
 
-    PIP(const char* src_path_, const Properties* properties_ );
+    PIP(const char* src_path_, const Properties* properties_, int CSGMode );
     ~PIP();
 
     const char* desc() const ;
@@ -71,9 +72,13 @@ struct PIP
     static constexpr const char* RG_DUMMY = "__raygen__rg_dummy" ;
     static constexpr const char* RG = "__raygen__rg" ;
     static constexpr const char* MS = "__miss__ms" ;
-    static constexpr const char* IS = "__intersection__is" ;
     static constexpr const char* CH = "__closesthit__ch" ;
     static constexpr const char* AH = "__anyhit__ah" ;
+
+    static constexpr const char* IS_OLD = "__intersection__is" ;      // from CSGOptiX7.cu
+    static constexpr const char* IS_CBT = "__intersection__is_cbt" ;  // from CSGOptiX7_alt.cu
+    static constexpr const char* IS_RPN = "__intersection__is_rpn" ;  // from CSGOptiX7_alt.cu
+    static const char* CreateHitGroupPG_entryFunctionNameIS(int CSGMode);
 
     void createRaygenPG();
     void destroyRaygenPG();

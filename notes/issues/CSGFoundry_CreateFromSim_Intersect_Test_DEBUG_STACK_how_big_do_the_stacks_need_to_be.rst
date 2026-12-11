@@ -1,10 +1,31 @@
 CSGFoundry_CreateFromSim_Intersect_Test_DEBUG_STACK_how_big_do_the_stacks_need_to_be
 =====================================================================================
 
+TODO
+----
+
+* once back in GPU measurement context - measure impact of adjusting stack sizes
+* revisit theoretical stack estimate with different AI
 
 
-Are 15 and 4 overkill ?
--------------------------
+stackmax over all (two measurments + two Gemini estimates)
+------------------------------------------------------------
+
+::
+
+    [stackmax_over_all  a_mis/a_mts/mis/mts   4  4  9  6]   
+    [CSGFoundry_CreateFromSim_Intersect_Test
+
+
+Are mis:15 and mts:4 overkill ?
+------------------------------------
+
+* mis:15 is too conservative, mts:4 is too daring
+
+
+mis:15
+----------
+
 
 csg_isect.h::
 
@@ -19,6 +40,11 @@ csg_isect.h::
         int currmax ;
     #endif
     };
+
+
+
+mts:4
+-------
 
 
 csg_span.h::
@@ -37,6 +63,7 @@ csg_span.h::
      52     int      currmax ;
      53 #endif
      54 };
+
 
 
 Shapes with the largest stack sizes
@@ -349,6 +376,288 @@ Use CSGRec to determine maximum stack sizes during intersection test
      idx[231] lvid[471] [R]  [ R0] isect(ALT_RPN,ALT_CBT,STD_CBT)[  10000  10000  10000] diff(ab,bc,ac,abc)[      0      0      0      0] good [Y] CSGRec::max_per_shape [ -1 -1      0      0] tag bo LVN[sWorld]
     [CSGFoundry_CreateFromSim_Intersect_Test
              num_lv[472]
+
+
+
+
+
+SELECT=mis_exceeds_5 DUMP=1 ~/o/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.sh::
+
+
+::
+
+    2026-12-10 14:09:18.113 INFO  [336662] [CSGFoundry_CreateFromSim_Intersect_Test::intersect_all@180] iterating over num_lv=472 SELECT [mis_exceeds_5]
+     idx[ 20] lvid[ 20] [ R0] isect(ALT_RPN,ALT_CBT,STD_CBT)[   7561   7561   7561] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  2  2      0    182] mis/mts  [  7  4] tag un LVN[sExpHallPlusER2] 
+     idx[180] lvid[262] [ R0] isect(ALT_RPN,ALT_CBT,STD_CBT)[   7454   7454   7454] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  2  1      0      0] mis/mts  [  9  5] tag un LVN[sAcrylic_T] 
+     idx[182] lvid[264] [ R0] isect(ALT_RPN,ALT_CBT,STD_CBT)[   6781   6781   6781] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  3  1      0      0] mis/mts  [  7  6] tag un LVN[sBotChimneySSEnclosure_PartI_II_III] 
+     idx[183] lvid[265] [F10] isect(ALT_RPN,ALT_CBT,STD_CBT)[   8104   8104   8104] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  2  1      0      0] mis/mts  [  7  4] tag un LVN[sStrut_0] 
+     idx[184] lvid[266] [ R0] isect(ALT_RPN,ALT_CBT,STD_CBT)[   1766   1766   1766] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  2  1      0      0] mis/mts  [  7  4] tag un LVN[sStrut_1] 
+     idx[191] lvid[275] [ F3] isect(ALT_RPN,ALT_CBT,STD_CBT)[   7904   7904   7904] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  4  3    341     79] mis/mts  [  7  6] tag in LVN[HamamatsuR12860Tail] 
+     idx[199] lvid[283] [ F3] isect(ALT_RPN,ALT_CBT,STD_CBT)[   8127   8127   8127] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  2  1      0      0] mis/mts  [  7  4] tag un LVN[HamamatsuR12860_PMT_20inch_inner_solid_1_4] 
+     idx[200] lvid[284] [ F3] isect(ALT_RPN,ALT_CBT,STD_CBT)[   8127   8127   8127] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  2  1      0      0] mis/mts  [  7  4] tag un LVN[HamamatsuR12860_PMT_20inch_pmt_solid_1_4] 
+     idx[203] lvid[287] [ F2] isect(ALT_RPN,ALT_CBT,STD_CBT)[   7700   7700   7700] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  4  3    341     79] mis/mts  [  7  6] tag in LVN[NNVTMCPPMTTail] 
+     idx[224] lvid[464] [ F5] isect(ALT_RPN,ALT_CBT,STD_CBT)[   4787   4787   4787] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  4  4   1392   1392] mis/mts  [  7  4] tag in LVN[PMT_8inch_inner1_solid] 
+     idx[225] lvid[465] [ F5] isect(ALT_RPN,ALT_CBT,STD_CBT)[   6220   6220   6220] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  3  3      4    697] mis/mts  [  7  4] tag in LVN[PMT_8inch_inner2_solid] 
+
+    sn::desc pid   30 idx   30 typecode   1 num_node   7 num_leaf   4 maxdepth  3 is_positive_form Y lvid  20 xform Y tag un
+    sn::render mode 4 TYPETAG
+                   un       
+                            
+             un       bo    
+                            
+       in       bo          
+                            
+    bo    !bo               
+                            
+                            
+                            
+
+
+
+    sn::desc pid 1321 idx 1321 typecode   1 num_node   9 num_leaf   5 maxdepth  4 is_positive_form Y lvid 262 xform Y tag un
+    sn::render mode 4 TYPETAG
+                         un       
+                                  
+                   un       cy    
+                                  
+             un       cy          
+                                  
+       un       cy                
+                                  
+    sp    cy                      
+                                  
+                                  
+                                  
+
+
+
+    sn::desc pid 1335 idx 1335 typecode   1 num_node  11 num_leaf   6 maxdepth  3 is_positive_form Y lvid 264 xform Y tag un
+    sn::render mode 4 TYPETAG
+                   un                   
+                                        
+             un                un       
+                                        
+       un       zs       un       cy    
+                                        
+    cy    cy          cy    co          
+                                        
+                                        
+                                        
+
+
+
+    sn::desc pid 1346 idx 1346 typecode   1 num_node   7 num_leaf   4 maxdepth  3 is_positive_form Y lvid 265 xform Y tag un
+    sn::render mode 4 TYPETAG
+                   un       
+                            
+             un       cy    
+                            
+       un       cy          
+                            
+    cy    cy                
+                            
+                            
+                            
+
+
+
+    sn::desc pid 1353 idx 1353 typecode   1 num_node   7 num_leaf   4 maxdepth  3 is_positive_form Y lvid 266 xform Y tag un
+    sn::render mode 4 TYPETAG
+                   un       
+                            
+             un       cy    
+                            
+       un       cy          
+                            
+    cy    cy                
+                            
+                            
+                            
+
+
+
+    sn::desc pid 1426 idx 1426 typecode   2 num_node  11 num_leaf   6 maxdepth  3 is_positive_form Y lvid 275 xform Y tag in
+    sn::render mode 4 TYPETAG
+                   in                   
+                                        
+             un                in       
+                                        
+       un       cy       in       !cy   
+                                        
+    cy    zs          !cy   !zs         
+                                        
+                                        
+                                        
+
+
+
+    sn::desc pid 1456 idx 1456 typecode   1 num_node   7 num_leaf   4 maxdepth  3 is_positive_form Y lvid 283 xform Y tag un
+    sn::render mode 4 TYPETAG
+                   un       
+                            
+             un       co    
+                            
+       un       zs          
+                            
+    zs    cy                
+                            
+                            
+                            
+
+
+
+    sn::desc pid 1463 idx 1463 typecode   1 num_node   7 num_leaf   4 maxdepth  3 is_positive_form Y lvid 284 xform Y tag un
+    sn::render mode 4 TYPETAG
+                   un       
+                            
+             un       co    
+                            
+       un       zs          
+                            
+    zs    cy                
+                            
+                            
+                            
+
+
+
+    sn::desc pid 1482 idx 1482 typecode   2 num_node  11 num_leaf   6 maxdepth  3 is_positive_form Y lvid 287 xform Y tag in
+    sn::render mode 4 TYPETAG
+                   in                   
+                                        
+             un                in       
+                                        
+       un       cy       in       !cy   
+                                        
+    zs    cy          !zs   !cy         
+                                        
+                                        
+                                        
+
+
+
+    sn::desc pid 1699 idx 1699 typecode   2 num_node   7 num_leaf   4 maxdepth  3 is_positive_form Y lvid 464 xform Y tag in
+    sn::render mode 4 TYPETAG
+                   in       
+                            
+             un       cy    
+                            
+       un       cy          
+                            
+    sp    co                
+                            
+                            
+                            
+
+
+
+    sn::desc pid 1706 idx 1706 typecode   2 num_node   7 num_leaf   4 maxdepth  3 is_positive_form Y lvid 465 xform Y tag in
+    sn::render mode 4 TYPETAG
+                   in       
+                            
+             un       !cy   
+                            
+       un       cy          
+                            
+    sp    co                
+                            
+                            
+                            
+
+
+    [CSGFoundry_CreateFromSim_Intersect_Test
+             num_lv[472]
+           LVN_SKIP[-]
+                LVN[ALL]
+                NUM[10000]
+     total_diff_lvs[0]
+     total_skip_tri[240]
+          DEBUG_ALT[YES]
+       DEBUG_RECORD[NO]
+        DEBUG_STACK[YES]
+    ]CSGFoundry_CreateFromSim_Intersect_Test
+    Python 3.13.2 | packaged by Anaconda, Inc. | (main, Feb  6 2025, 18:56:02) [GCC 11.2.0]
+    Type 'copyright', 'credits' or 'license' for more information
+    IPython 9.1.0 -- An enhanced Interactive Python. Type '?' for help.
+    Tip: Run your doctests from within IPython for development and debugging. The special %doctest_mode command toggles a mode where the prompt, output and exceptions display matches as closely as possible that of the default Python interpreter.
+    pvplt MODE:2 
+    rerun pdb with a specific LVN - not ALL
+
+
+
+
+
+
+SELECT=mts_exceeds_5 DUMP=1 ~/o/CSG/tests/CSGFoundry_CreateFromSim_Intersect_Test.sh::
+
+
+    2026-12-10 14:12:32.131 INFO  [337111] [CSGFoundry_CreateFromSim_Intersect_Test::intersect_all@180] iterating over num_lv=472 SELECT [mts_exceeds_5]
+     idx[182] lvid[264] [ R0] isect(ALT_RPN,ALT_CBT,STD_CBT)[   6781   6781   6781] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  3  1      0      0] mis/mts  [  7  6] tag un LVN[sBotChimneySSEnclosure_PartI_II_III] 
+     idx[191] lvid[275] [ F3] isect(ALT_RPN,ALT_CBT,STD_CBT)[   7904   7904   7904] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  4  3    341     79] mis/mts  [  7  6] tag in LVN[HamamatsuR12860Tail] 
+     idx[203] lvid[287] [ F2] isect(ALT_RPN,ALT_CBT,STD_CBT)[   7700   7700   7700] diff [     0] good [Y] CSGRec::max_entry a_mis/mts,x_mis/mts [  4  3    341     79] mis/mts  [  7  6] tag in LVN[NNVTMCPPMTTail] 
+
+    sn::desc pid 1335 idx 1335 typecode   1 num_node  11 num_leaf   6 maxdepth  3 is_positive_form Y lvid 264 xform Y tag un
+    sn::render mode 4 TYPETAG
+                   un                   
+                                        
+             un                un       
+                                        
+       un       zs       un       cy    
+                                        
+    cy    cy          cy    co          
+                                        
+                                        
+                                        
+
+
+
+    sn::desc pid 1426 idx 1426 typecode   2 num_node  11 num_leaf   6 maxdepth  3 is_positive_form Y lvid 275 xform Y tag in
+    sn::render mode 4 TYPETAG
+                   in                   
+                                        
+             un                in       
+                                        
+       un       cy       in       !cy   
+                                        
+    cy    zs          !cy   !zs         
+                                        
+                                        
+                                        
+
+
+
+    sn::desc pid 1482 idx 1482 typecode   2 num_node  11 num_leaf   6 maxdepth  3 is_positive_form Y lvid 287 xform Y tag in
+    sn::render mode 4 TYPETAG
+                   in                   
+                                        
+             un                in       
+                                        
+       un       cy       in       !cy   
+                                        
+    zs    cy          !zs   !cy         
+                                        
+                                        
+                                        
+
+
+    [CSGFoundry_CreateFromSim_Intersect_Test
+             num_lv[472]
+           LVN_SKIP[-]
+                LVN[ALL]
+                NUM[10000]
+     total_diff_lvs[0]
+     total_skip_tri[240]
+          DEBUG_ALT[YES]
+       DEBUG_RECORD[NO]
+        DEBUG_STACK[YES]
+    ]CSGFoundry_CreateFromSim_Intersect_Test
+    Python 3.13.2 | packaged by Anaconda, Inc. | (main, Feb  6 2025, 18:56:02) [GCC 11.2.0]
+    Type 'copyright', 'credits' or 'license' for more information
+    IPython 9.1.0 -- An enhanced Interactive Python. Type '?' for help.
+    Tip: You can find how to type a LaTeX symbol by back-completing it, eg `\θ<tab>` will expand to `\theta`.
+    pvplt MODE:2 
+    rerun pdb with a specific LVN - not ALL
+
 
 
 

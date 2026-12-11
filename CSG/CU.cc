@@ -16,6 +16,9 @@
 #include "CSGNode.h"
 #include "CSGParams.h"
 
+#include "srpn.h"
+#include "sparm.h"
+
 
 #include "CU.h"
 
@@ -89,6 +92,7 @@ template CSG_API float4* CU::UploadArray<float4>(const float4* array, unsigned n
 template CSG_API float4* CU::DownloadArray<float4>(const float4* d_array, unsigned num_items) ;
 
 template CSG_API CSGParams* CU::UploadArray<CSGParams>(const CSGParams* d_array, unsigned num_items) ;
+
 template CSG_API CSGNode* CU::UploadArray<CSGNode>(const CSGNode* d_array, unsigned num_items) ;
 template CSG_API CSGNode* CU::DownloadArray<CSGNode>(const CSGNode* d_array, unsigned num_items) ;
 
@@ -104,6 +108,12 @@ template CSG_API CSGPrim* CU::DownloadArray<CSGPrim>(const CSGPrim* d_array, uns
 
 template CSG_API CSGSolid* CU::UploadArray<CSGSolid>(const CSGSolid* d_array, unsigned num_items) ;
 template CSG_API CSGSolid* CU::DownloadArray<CSGSolid>(const CSGSolid* d_array, unsigned num_items) ;
+
+template CSG_API srpn* CU::UploadArray<srpn>(const srpn* d_array, unsigned num_items) ;
+template CSG_API srpn* CU::DownloadArray<srpn>(const srpn* d_array, unsigned num_items) ;
+
+template CSG_API sparm* CU::UploadArray<sparm>(const sparm* d_array, unsigned num_items) ;
+template CSG_API sparm* CU::DownloadArray<sparm>(const sparm* d_array, unsigned num_items) ;
 
 
 

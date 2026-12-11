@@ -73,10 +73,13 @@ struct CSGOPTIX_API CSGOptiX : public SSimulator
 
     const char*       flight ;
     const SFoundry*   foundry ;
+    bool              is_OLD ;  // triggers use of old intersect impl - not the _alt one
     const char*       outdir ;
+
     const char*       optixsuffix ;    // .ptx OR .optixir
     const char*       _optixpath ;
     const char*       optixpath ;
+
     float             tmin_model ;
     plog::Severity    level = plog::debug ;   // quell prolific logging using level instead of LEVEL
 

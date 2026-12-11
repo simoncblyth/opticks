@@ -25,7 +25,7 @@ struct SYSRAP_API SGeoConfig
     static std::string DescEMM();
 
     static constexpr const char* kGEOM           = "OPTICKS_GEOM,GEOM" ;
-    static constexpr const char* kCSGAlt         = "OPTICKS_CSG_ALT" ;  // type of alternative CSG experiment eg "RPN"
+    static constexpr const char* kCSGMode        = "OPTICKS_CSG_MODE" ;  //  OLD/CBT/RPN
     static constexpr const char* kEMM            = "OPTICKS_EMM_SELECTION,EMM" ;
     static constexpr const char* kELVSelection   = "OPTICKS_ELV_SELECTION,ELV" ;
     static constexpr const char* kSolidSelection = "OPTICKS_SOLID_SELECTION" ;
@@ -44,7 +44,7 @@ struct SYSRAP_API SGeoConfig
     static constexpr const char* kCXSkipLV_desc = "non-dynamic LV skipping in CSG_GGeo_Convert, PREFERABLE FOR LONG-LIVED SKIPS" ;
 
     static const char* _GEOM ;
-    static const char* _CSGAlt ;
+    static int                _CSGMode ;
     static unsigned long long _EMM ;
     static const char* _ELVSelection ;
     static const char* _SolidSelection ;
@@ -56,7 +56,13 @@ struct SYSRAP_API SGeoConfig
 
     static unsigned long long EnabledMergedMesh() ;
     static const char* GEOM();
-    static const char* CSGAlt();
+
+    static const char*  CSGModeLabel();  // "OLD" "CBT" or "RPN"
+    static int          CSGMode();
+    static bool         CSGMode_IsOLD();  // OLD impl (CBT non-templated)
+    static bool         CSGMode_IsCBT();  // new _alt CBT - templated impl with CSGNode_traits
+    static bool         CSGMode_IsRPN();  // new _alt RPN - templated impl with srpn_traits
+
     static const char* SolidSelection();
     static const char* SolidTrimesh();
     static const char* FlightConfig();
@@ -76,7 +82,7 @@ struct SYSRAP_API SGeoConfig
     static void SetCXSkipLV_IDXList(const SName* id);
 
     static void SetGEOM(           const char* gm );
-    static void SetCSGAlt(         const char* ca );
+    static void SetCSGMode(        const char* cm );
     static void SetSolidSelection( const char* ss );
     static void SetSolidTrimesh(   const char* ss );
     static void SetELVSelection(   const char* es );

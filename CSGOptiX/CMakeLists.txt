@@ -58,6 +58,13 @@ list(APPEND PRIVATE_HEADERS
 )
 list(APPEND HEADERS
     CSGOptiX.h
+
+    CSGOptiX_RG.h
+    CSGOptiX_MS.h
+    CSGOptiX_CH.h
+    CSGOptiX_IS.h
+    CSGOptiX_IS_alt.h
+
     CSGOptiXService.h
     CSGOPTIX_API_EXPORT.hh
     CSGOPTIX_LOG.hh
@@ -65,8 +72,10 @@ list(APPEND HEADERS
 
 list(APPEND OPTIX_SOURCES
     CSGOptiX7.cu
+    CSGOptiX7_alt.cu
     Check.cu
 )
+
 
 
 
