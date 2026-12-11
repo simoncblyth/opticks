@@ -198,9 +198,9 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_all()
         return ;
     }
 
-    unsigned num_lv_cbt = fd_cbt->getNumLV();
-    unsigned num_lv_rpn= fd_rpn->getNumLV();
-    unsigned num_lv_old = fd_old->getNumLV();
+    [[maybe_unused]] unsigned num_lv_cbt = fd_cbt->getNumLV();
+    [[maybe_unused]] unsigned num_lv_rpn= fd_rpn->getNumLV();
+    [[maybe_unused]] unsigned num_lv_old = fd_old->getNumLV();
 
     assert( num_lv_old == num_lv_cbt );
     assert( num_lv_old == num_lv_rpn );
@@ -210,9 +210,9 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_all()
     LOG(info) << "iterating over num_lv=" << num_lv << " SELECT [" << ( SELECT ? SELECT : "ALL" ) << "]"  ;
     for(unsigned lvid = 0 ; lvid < num_lv ; lvid++)
     {
-        const char* lvn_cbt = fd_cbt->getLVName(lvid);
-        const char* lvn_rpn = fd_rpn->getLVName(lvid);
-        const char* lvn_old = fd_old->getLVName(lvid);
+        [[maybe_unused]] const char* lvn_cbt = fd_cbt->getLVName(lvid);
+        [[maybe_unused]] const char* lvn_rpn = fd_rpn->getLVName(lvid);
+        [[maybe_unused]] const char* lvn_old = fd_old->getLVName(lvid);
 
         assert( lvn_cbt && lvn_rpn && strcmp( lvn_cbt, lvn_rpn ) == 0 );
         assert( lvn_cbt && lvn_old && strcmp( lvn_cbt, lvn_old ) == 0 );
@@ -269,21 +269,21 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
     prim_cbt = fd_cbt->findPrimWithLVN(lvn);
     prim_old = fd_old->findPrimWithLVN(lvn);
 
-    const CSGSolid* so_rpn = fd_rpn->findSolidWithPrim(prim_rpn);
-    const CSGSolid* so_cbt = fd_cbt->findSolidWithPrim(prim_cbt);
-    const CSGSolid* so_old = fd_old->findSolidWithPrim(prim_old);
+    [[maybe_unused]] const CSGSolid* so_rpn = fd_rpn->findSolidWithPrim(prim_rpn);
+    [[maybe_unused]] const CSGSolid* so_cbt = fd_cbt->findSolidWithPrim(prim_cbt);
+    [[maybe_unused]] const CSGSolid* so_old = fd_old->findSolidWithPrim(prim_old);
 
-    const char* so_cbt_label = so_cbt->getLabel();
-    const char* so_rpn_label = so_rpn->getLabel();
-    const char* so_old_label = so_old->getLabel();
+    [[maybe_unused]] const char* so_cbt_label = so_cbt->getLabel();
+    [[maybe_unused]] const char* so_rpn_label = so_rpn->getLabel();
+    [[maybe_unused]] const char* so_old_label = so_old->getLabel();
 
     assert( strcmp(so_cbt_label, so_rpn_label) == 0 );
     assert( strcmp(so_old_label, so_rpn_label) == 0 );
     const char* label = so_cbt_label ;
 
-    char intent_rpn = so_rpn->getIntent();
-    char intent_cbt = so_cbt->getIntent();
-    char intent_old = so_old->getIntent();
+    [[maybe_unused]] char intent_rpn = so_rpn->getIntent();
+    [[maybe_unused]] char intent_cbt = so_cbt->getIntent();
+    [[maybe_unused]] char intent_old = so_old->getIntent();
 
     assert( intent_cbt == intent_rpn );
     assert( intent_old == intent_rpn );
@@ -320,7 +320,7 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
     samebb = s_bb::AllClose(bb_cbt, bb_rpn, 1e-6f);
     assert(samebb);
 
-    bool samebb_2 = s_bb::AllClose(bb_cbt, bb_old, 1e-6f);
+    [[maybe_unused]] bool samebb_2 = s_bb::AllClose(bb_cbt, bb_old, 1e-6f);
     assert(samebb_2);
 
     isect_count.fill(0);
@@ -336,9 +336,9 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid,
     std::vector<std::string>* j_labels = new std::vector<std::string> {"ALT_RPN", "ALT_CBT", "OLD_CBT" } ;
     //assert( root_cbt == root_old ); // NOPE THEY ARE FROM DIFFERENT FOUNDRY
 
-    int typecode_rpn = root_rpn->typecode();
-    int typecode_cbt = root_cbt->typecode();
-    int typecode_old = root_old->typecode();
+    [[maybe_unused]] int typecode_rpn = root_rpn->typecode();
+    [[maybe_unused]] int typecode_cbt = root_cbt->typecode();
+    [[maybe_unused]] int typecode_old = root_old->typecode();
 
     assert( typecode_rpn == typecode_cbt );
     assert( typecode_rpn == typecode_old );

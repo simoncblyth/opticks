@@ -545,7 +545,7 @@ CSGPrim* CSGImport::importPrim_RPN(int primIdx, const snode& node )
 
 
     CSGPrim* pr = fd->addPrim( nn );
-    int globalPrimIdx = pr->globalPrimIdx();
+    [[maybe_unused]] int globalPrimIdx = pr->globalPrimIdx();
 
     int priIdx  = fd->rpn->add_pri(nn);  // declares that the next nn nodes belong to this prim
     assert( priIdx == globalPrimIdx);    // should be in lock step
@@ -559,7 +559,6 @@ CSGPrim* CSGImport::importPrim_RPN(int primIdx, const snode& node )
     std::ostream* out = dump_LVID ? &ss : nullptr  ;
 
     std::array<float,6> bb = {} ;
-    CSGNode* root = nullptr ;
 
     for(int i=0 ; i < nn ; i++)
     {
@@ -568,12 +567,10 @@ CSGPrim* CSGImport::importPrim_RPN(int primIdx, const snode& node )
         CSGNode* n = importNode(pr->nodeOffset(), partIdx, node, nd ) ;
 
         assert(n);
-        root = n ;   // last node is root in RPN, unless bare listnode
         if(!n->is_complemented_primitive()) s_bb::IncludeAABB( bb.data(), n->AABB(), out );
     }
 
     pr->setAABB( bb.data() );
-    assert( root );
 
     if(dump)
     {
