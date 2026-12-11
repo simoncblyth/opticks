@@ -293,8 +293,10 @@ Invoked from CSGOptiX::Create prior to instanciation
 
 **/
 
-void CSGOptiX::InitMeta( SSim* ssim )
+void CSGOptiX::InitMeta( SSim* ssim, SFoundry* fd  )
 {
+    SEvt::SetRunMetaString("_", "CSGOptiX::InitMeta");
+
     SEvt::SetRunMeta<int>("CUDADriver", OKConf_CUDART::CUDADriverInteger() );
 
     std::string gm = SEventConfig::GetGPUMeta() ;     // (QSim) scontext sdevice::brief
@@ -313,6 +315,13 @@ void CSGOptiX::InitMeta( SSim* ssim )
 
     const char* tree_digest = ssim ? ssim->get_tree_digest() : nullptr ;
     SEvt::SetRunMetaString("TreeDigest",tree_digest ? tree_digest : "" );
+
+
+   int CSGMode = fd->getCSGMode() ;
+   const char* CSGModeLabel = SCSGMode::Name(CSGMode);
+
+   SEvt::SetRunMeta<int>("CSGMode", CSGMode );
+   SEvt::SetRunMetaString("CSGModeLabel", CSGModeLabel );
 
 }
 
@@ -362,7 +371,7 @@ CSGOptiX* CSGOptiX::Create( SFoundry* fd )
     //InitEvt(fd);  // REPOSITIONED TO G4CXOpticks::CreateSimulator
 
     InitSim(ssim);    // QSim instanciation after uploading SSim arrays
-    InitMeta(ssim);   // recording GPU, switches etc.. into run metadata
+    InitMeta(ssim, fd );   // recording GPU, switches etc.. into run metadata
     InitGeo(fd);      // uploads geometry
 
     CSGOptiX* cx = new CSGOptiX(fd) ;
@@ -506,6 +515,7 @@ void CSGOptiX::initMeta()
     int64_t age_secs = sstamp::age_seconds(mtime);
     int64_t age_days = sstamp::age_days(mtime);
 
+    SEvt::SetRunMetaString("_", "CSGOptiX::initMeta" );
     SEvt::SetRunMetaString("optixpath", optixpath );
     SEvt::SetRunMetaString("optixpath_mtime_str", str.c_str() );
     SEvt::SetRunMeta<int64_t>("optixpath_mtime", mtime );
@@ -1046,7 +1056,9 @@ void CSGOptiX::prepareParamSimulate(size_t idx)
     LOG(LEVEL);
     params_helper->set_photon_slot_offset(sim->get_photon_slot_offset());
 
+#ifdef WITH_SER
     prepareParamSimulate_SER(idx);
+#endif
 }
 
 /**
@@ -1057,10 +1069,14 @@ CSGOptiX::prepareParamSimulate_SER
 
 void CSGOptiX::prepareParamSimulate_SER(size_t idx)
 {
+#if defined(WITH_SER_BEST)
+    LOG(LEVEL) << "WITH_SER_BEST - using default best SER config" ;
+#else
+    // scanning SER config - see cxs_min_ser.sh
     const char* SER = SEventConfig::SER(idx);
     params_helper->set_SER( SER );
-    //std::cout << params_helper->desc_SER() << "\n" ;
     LOG(info) << params_helper->desc_SER();
+#endif
 }
 
 

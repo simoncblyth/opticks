@@ -44,7 +44,10 @@ struct SYSRAP_API SGeoConfig
     static constexpr const char* kCXSkipLV_desc = "non-dynamic LV skipping in CSG_GGeo_Convert, PREFERABLE FOR LONG-LIVED SKIPS" ;
 
     static const char* _GEOM ;
+
+    static const char*        _CSGModeDefault ;
     static int                _CSGMode ;
+
     static unsigned long long _EMM ;
     static const char* _ELVSelection ;
     static const char* _SolidSelection ;
@@ -62,6 +65,7 @@ struct SYSRAP_API SGeoConfig
     static bool         CSGMode_IsOLD();  // OLD impl (CBT non-templated)
     static bool         CSGMode_IsCBT();  // new _alt CBT - templated impl with CSGNode_traits
     static bool         CSGMode_IsRPN();  // new _alt RPN - templated impl with srpn_traits
+    static void         Collect(std::string& meta);
 
     static const char* SolidSelection();
     static const char* SolidTrimesh();

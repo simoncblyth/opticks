@@ -8164,7 +8164,7 @@ inline std::string NP::DescMetaKVS_kvs(const std::vector<std::string>& keys, con
     std::vector<int> ii(num_keys);
     std::iota(ii.begin(), ii.end(), 0);  // init to 0,1,2,3,..., num_keys-1
     auto order = [&tt](const size_t& a, const size_t &b) { return tt[a] < tt[b];}  ;
-    std::sort(ii.begin(), ii.end(), order );
+    std::stable_sort(ii.begin(), ii.end(), order );
 
     std::stringstream ss ;
     ss.imbue(std::locale("")) ;  // commas for thousands

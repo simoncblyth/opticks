@@ -25,7 +25,9 @@ csg_isect_pop0
 
 **/
 
-#define CSG_ISECT_SIZE 15
+//#define CSG_ISECT_SIZE 15
+//#define CSG_ISECT_SIZE 4    // try agressively small stack - on edge of what can work for JUNO solids
+#define CSG_ISECT_SIZE 5      // one notch from the edge
 
 struct csg_isect
 {

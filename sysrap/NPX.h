@@ -426,6 +426,15 @@ inline void NPX::VecOfArraysFromArray( std::vector<std::array<T,N>>& va, const N
 
 
 
+/**
+NPX::ArrayFromVec__
+---------------------
+
+This assumes the vector size corresponds to ni - if that is not the
+case use for example NPX::ArrayFromData( vec.data() , ni, nj, nk )
+where you have full control over what is item and what is top counter.
+
+**/
 
 
 template<typename T, typename S>

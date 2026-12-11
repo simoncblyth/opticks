@@ -40,6 +40,7 @@
 #include "SEvent.hh"
 #include "SSim.hh"
 #include "SEventConfig.hh"
+#include "SGeoConfig.hh"
 #include "SFrameGenstep.hh"
 #include "OpticksGenstep.h"
 #include "OpticksPhoton.h"
@@ -109,12 +110,14 @@ Now using SProf for profile stamps, previously included with run_meta.txt::
 NP* SEvt::Init_RUN_META() // static
 {
     NP* run_meta = NP::Make<float>(1);
+    std::string& rmm = run_meta->meta ;
 
     const char* label = "SEvt__Init_RUN_META" ;
     SProf::Add(label);
 
     bool stamp = true ;
-    smeta::Collect(run_meta->meta, label, stamp );
+    smeta::Collect(rmm, label, stamp );
+    SGeoConfig::Collect(rmm);
 
     return run_meta ;
 }
@@ -1689,12 +1692,14 @@ void SEvt::EndOfRun()
     SProf::Write();
 }
 
-
+const char* SEvt::RUN_META_DIVIDER = "____________________" ;
 
 template<typename T>
 void SEvt::SetRunMeta(const char* k, T v )
 {
-    RUN_META->set_meta<T>(k, v );
+    bool is_underscore = k && strlen(k) == 1 && k[0] == '_' ;
+    const char* kk = is_underscore ? RUN_META_DIVIDER : k ;
+    RUN_META->set_meta<T>(kk, v );
 }
 
 template void SEvt::SetRunMeta<int>(      const char*, int  );
@@ -1707,27 +1712,12 @@ template void SEvt::SetRunMeta<std::string>( const char*, std::string  );
 
 void SEvt::SetRunMetaString(const char* k, const char* v ) // static
 {
-    std::string* rms = RunMetaString();
-    assert(rms);
-    NP::SetMeta<std::string>(*rms, k, v );
+    //std::string* rms = RunMetaString();
+    //assert(rms);
+    //NP::SetMeta<std::string>(*rms, k, v );
+    SetRunMeta<std::string>(k, v);
 }
 
-
-/*
-void SEvt::SetRunProf(const char* k, const sprof& v) // static
-{
-    SetRunMeta<std::string>( k, sprof::Serialize(v) );
-}
-void SEvt::SetRunProf(const char* k)   // static
-{
-    SetRunMeta<std::string>( k, sprof::Now() );
-}
-void SEvt::setRunProf_Annotated(const char* hdr) const
-{
-    std::string eid = getIndexString_(hdr) ;
-    SetRunMeta<std::string>( eid.c_str(), sprof::Now() );
-}
-*/
 
 
 

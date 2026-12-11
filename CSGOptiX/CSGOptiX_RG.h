@@ -528,6 +528,8 @@ static __forceinline__ __device__ void simulate( const uint3& launch_idx, const 
 
 #if !defined(WITH_SER) || (OPTIX_VERSION < 80000)
 #else
+
+#if !defined(WITH_SER_BEST)
         if( params.SER_bounceInterval > 0u && (bounce % params.SER_bounceInterval) == 0)
         {
             unsigned dn = done ? 0u : 1u ;
@@ -558,6 +560,17 @@ static __forceinline__ __device__ void simulate( const uint3& launch_idx, const 
                 case 16:                                                              ; break ;
             }
         }
+#else
+        {
+            // pick best reorder hint from Release build RPN geom scan using cxs_min_ser.sh
+            unsigned dn = done ? 0u : 1u ;
+            unsigned f4 = ctx.p.flagidx_4bit() ;
+            unsigned m2 = state.index.y & 0x1f ;
+            optixReorder( ( dn << 9 ) | ( f4 << 5 ) | m2      , 10 ) ;
+        }
+#endif
+
+
 #endif
 
         bounce++;

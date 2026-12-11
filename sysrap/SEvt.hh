@@ -494,6 +494,7 @@ public:
     static void EndOfRun();
     //static const int EndOfRun_SProf ;
 
+    static const char* RUN_META_DIVIDER ;
 
     template<typename T>
     static void SetRunMeta(const char* k, T v );

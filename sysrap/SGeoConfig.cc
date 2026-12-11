@@ -15,6 +15,7 @@
 #include "SName.h"
 #include "SLabel.h"
 #include "SCSGMode.h"
+#include "NP.hh"
 
 #include "SLOG.hh"
 
@@ -22,7 +23,12 @@ const plog::Severity SGeoConfig::LEVEL = SLOG::EnvLevel("SGeoConfig", "DEBUG");
 
 
 const char* SGeoConfig::_GEOM = ssys::getenvvar(kGEOM, nullptr );
-int         SGeoConfig::_CSGMode = SCSGMode::Type(ssys::getenvvar(kCSGMode, "OLD" ));
+
+//const char* SGeoConfig::_CSGModeDefault = "OLD" ;
+//const char* SGeoConfig::_CSGModeDefault = "CBT" ; // new impl of old serialization
+const char* SGeoConfig::_CSGModeDefault = "RPN" ;   // new impl of RPN serialization
+int         SGeoConfig::_CSGMode = SCSGMode::Type(ssys::getenvvar(kCSGMode, _CSGModeDefault ));
+
 unsigned long long SGeoConfig::_EMM = SBit::FromEString(kEMM, "~0");
 const char* SGeoConfig::_ELVSelection   = ssys::getenvvar(kELVSelection, nullptr );
 const char* SGeoConfig::_SolidSelection = ssys::getenvvar(kSolidSelection, nullptr );
@@ -59,6 +65,29 @@ const char*   SGeoConfig::CSGModeLabel(){   return SCSGMode::Name(_CSGMode) ; }
 bool SGeoConfig::CSGMode_IsOLD(){ return CSGMode() == CSGMode_OLD ; }
 bool SGeoConfig::CSGMode_IsRPN(){ return CSGMode() == CSGMode_RPN ; }
 bool SGeoConfig::CSGMode_IsCBT(){ return CSGMode() == CSGMode_CBT ; }
+
+
+/**
+SGeoConfig::Collect
+--------------------
+
+Writes current environment config settings into the meta string.
+CAUTION : this depends on current env - but what is relevant
+are settings of the currently loaded geometry - which could
+have been created in a different environment.
+
+See CSGOptiX::InitMeta which records metadata from
+the actually used SFoundry instance.
+
+**/
+
+void SGeoConfig::Collect(std::string& meta) // static
+{
+    const char* DIVIDER = "____________________" ;
+    NP::SetMeta<std::string>(meta,  DIVIDER, "SGeoConfig::Collect" );
+    NP::SetMeta<int>(meta,         "env.CSGMode",      CSGMode() );
+    NP::SetMeta<std::string>(meta, "env.CSGModeLabel", CSGModeLabel() );
+}
 
 
 
