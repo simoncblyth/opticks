@@ -109,11 +109,12 @@ that yield a selection string or direct such strings.
 
 inline NP* SRecord::LoadArray(const char* _fold, const char* _slice )
 {
+    bool quiet = true ;
     const char* path = spath::Resolve(_fold, NAME);
     bool looks_unresolved = spath::LooksUnresolved(path, _fold);
     if(looks_unresolved)
     {
-        std::cout
+        if(!quiet) std::cout
             << "SRecord::LoadArray"
             << " FAILED : DUE TO MISSING ENVVAR\n"
             << " _fold [" << ( _fold ? _fold : "-" ) << "]\n"

@@ -1782,6 +1782,8 @@ void SGLM::initView()
     view.LOOK = LOOK ;
     view.UP = UP ;
 
+    bool quiet = true ;
+
     bool load_interpolated_view = VIEW && sstr::EndsWith(VIEW,".npy") ;
     if(load_interpolated_view)
     {
@@ -1794,7 +1796,7 @@ void SGLM::initView()
             ;
     }
 
-    std::cout
+    if(!quiet) std::cout
        << "SGLM::initView"
        << " VIEW [" << ( VIEW ? VIEW : "-" ) << "]"
        << " load_interpolated_view " << ( load_interpolated_view ? "YES" : "NO " )

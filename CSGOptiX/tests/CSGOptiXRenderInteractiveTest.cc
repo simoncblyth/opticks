@@ -36,6 +36,8 @@ TODO:
 
 #include "ssys.h"
 #include "stree.h"
+#include "SSim.hh"
+
 #include "OPTICKS_LOG.hh"
 #include "SEventConfig.hh"
 #include "CSGFoundry.h"
@@ -61,6 +63,7 @@ struct CSGOptiXRenderInteractiveTest
     SRecord*    ar ;
     SRecord*    br ;
 
+    SSim*       sim ;
     CSGFoundry* fd ;
     SGLM*       gm ;
     CSGOptiX*   cx ;
@@ -105,7 +108,13 @@ inline CSGOptiXRenderInteractiveTest::CSGOptiXRenderInteractiveTest()
     irc(Initialize(ALLOW_REMOTE)),
     ar(SRecord::Load("$AFOLD", "$AFOLD_RECORD_SLICE", "AFOLD_RECORD_TNUDGE")),
     br(SRecord::Load("$BFOLD", "$BFOLD_RECORD_SLICE", "BFOLD_RECORD_TNUDGE")),
+#ifdef CXR_LOAD
+    sim(nullptr),
     fd(CSGFoundry::Load()),
+#else
+    sim(SSim::Load()),
+    fd(CSGFoundry::CreateFromSim()),
+#endif
     gm(new SGLM),
     cx(nullptr),
     gl(nullptr),
@@ -216,6 +225,11 @@ inline std::string CSGOptiXRenderInteractiveTest::desc() const
         << "[CSGOptiXRenderInteractiveTest::desc\n"
         << " ar\n" << ( ar ? ar->desc() : "-" ) << "\n"
         << " br\n" << ( br ? br->desc() : "-" ) << "\n"
+#ifdef CXR_LOAD
+        << " CXR_LOAD - load foundry " << "\n"
+#else
+        << " NOT:CXR_LOAD - loading SSim,stree then create foundry " << "\n"
+#endif
         << "]CSGOptiXRenderInteractiveTest::desc\n"
         ;
     std::string str = ss.str() ;
@@ -242,6 +256,8 @@ int main(int argc, char** argv)
 
         gl->renderloop_tail();
     }
+
+    std::cout << t.desc();
     return 0 ;
 }
 

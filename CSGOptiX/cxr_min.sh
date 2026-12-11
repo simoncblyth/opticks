@@ -4,6 +4,15 @@ cxr_min.sh : Ray trace geometry rendering script
 ====================================================
 
 
+Without CXR_LOAD macro the foundry is now created
+from a loaded SSim+stree on the fly. This means can
+render using geometry from different CSG modes with::
+
+    OPTICKS_CSG_MODE=OLD cxr_min.sh
+    OPTICKS_CSG_MODE=CBT cxr_min.sh
+    OPTICKS_CSG_MODE=RPN cxr_min.sh
+
+
 Bash args
 ------------
 
