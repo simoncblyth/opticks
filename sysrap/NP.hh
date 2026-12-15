@@ -7145,7 +7145,10 @@ template<typename T> inline void NP::SetMeta( std::string& mt, const char* key, 
        {
            std::string k = s.substr(0, pos);
            std::string v = s.substr(pos+1);
-           if(strcmp(k.c_str(), key) == 0 )  // key already present, so change it
+           const char* _k = k.c_str();
+           bool key_already_present = strcmp(_k, key) == 0 ;
+           bool key_starts_with_underscore = _k && _k[0] == '_' ;
+           if(key_already_present && !key_starts_with_underscore)
            {
                changed = true ;
                nn << key << delim << value << std::endl ;

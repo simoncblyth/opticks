@@ -126,6 +126,15 @@ inline std::string sutil::hit_name(const char* prefix, const char* suffix, bool 
 }
 
 
+/**
+sutil::sort_photon_by_key
+--------------------------
+
+Returns photons array CPU sorted via std::stable_sort using the (pmtid,timebucket) key  
+
+**/
+
+
 template<typename T>
 inline NP* sutil::sort_photon_by_key(const NP* photon, float time_window)
 {
@@ -160,6 +169,8 @@ inline NP* sutil::sort_photon_by_key(const NP* photon, float time_window)
 /**
 sutil::mock_merged
 -------------------
+
+CPU mockup of merged result array
 
 **/
 
@@ -250,6 +261,15 @@ inline NP* sutil::unmerge( const NP* merged_photon )
 }
 
 
+/**
+sutil::shuffle
+----------------
+
+Returns array of CPU randomly shuffled photons
+
+**/
+
+
 template<typename T>
 inline NP* sutil::shuffle(const NP* photon, uint64_t seed )
 {
@@ -287,6 +307,14 @@ inline void sutil::create_photonlite_from_photon( sphotonlite& lite, const sphot
     lite.flagmask = p.flagmask ;
     lite.set_hitcount_identity( p.hitcount(), p.get_identity() );
 }
+
+/**
+sutil::create_photonlite_from_photon
+-------------------------------------
+
+CPU summarizes a photon array into photonlite
+
+**/
 
 
 inline NP* sutil::create_photonlite_from_photon( const NP* photon )

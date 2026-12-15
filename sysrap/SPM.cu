@@ -227,8 +227,7 @@ template<typename T> void SPM::merge_partial_select(
                         thrust::device_ptr<uint64_t>(d_keys + num_selected),
                         thrust::device_ptr<T>(d_selected));
 
-    cudaFreeAsync(d_keys, stream);
-
+    //cudaFreeAsync(d_keys, stream);  // TOO SOON TO FREE HERE - STILL NEEDED FOR BELOW reduce_by_key
 
 
     // 5. allocate d_out_key d_out_val with space for num_selected
@@ -251,6 +250,7 @@ template<typename T> void SPM::merge_partial_select(
                 thrust::equal_to<uint64_t>{},
                 reduce_op{});
 
+    cudaFreeAsync(d_keys, stream);
 
     if(apply_selection )
     {

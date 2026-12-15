@@ -82,6 +82,11 @@ SPM_test::SPM_test
 
 Expedient to NOT use SEventConfig here, so just directly get the envvar
 
+1. load photonlite from AFOLD
+2. upload photonlist to device
+3. load hitlite from AFOLD
+
+
 **/
 
 
@@ -131,6 +136,17 @@ inline int SPM_test::test(int argc, char** argv)
 
     return rc ;
 }
+
+
+/**
+SPM_test::merge_partial_select
+-------------------------------
+
+1. invoke merge_partial_select populating d_hitlitemerged from d_photonlite
+2. download from d_hitlitemerged and save to partial_0.bin
+
+**/
+
 
 int SPM_test::merge_partial_select()
 {
@@ -252,6 +268,16 @@ int SPM_test::dump_partial()
     }
     return 0 ;
 }
+
+/**
+SPM_test::desc_diff
+----------------------
+
+Emit string diff between partial_0.bin (hitlitemerged) and the original hitlite
+
+**/
+
+
 int SPM_test::desc_diff()
 {
     const char* path0 = "partial_0.bin" ;
