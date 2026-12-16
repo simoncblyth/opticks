@@ -25,7 +25,7 @@ int main(int argc, char** argv)
     SCSGPrimSpec psh = fd->getPrimSpec(solidIdx);
 
     int modulo = 0 ;
-    psh.dump("", modulo);
+    psh.dump(modulo);
 
     return 0 ;
 }

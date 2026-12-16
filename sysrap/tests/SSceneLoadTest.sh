@@ -7,6 +7,10 @@ Loads persisted SScene and dumps the desc::
 
    ~/o/sysrap/tests/SSceneLoadTest.sh
 
+pdb
+   independent of SSceneLoadTest.cc
+   loads (SIDX,PIDX) SMesh and CSGPrim bbox and 3D presents them using pyvista
+
 EOU
 }
 
@@ -20,12 +24,23 @@ export TEST=${TEST:-$test}
 
 name=SSceneLoadTest
 bin=$name
+script=$name.py
 
 source $HOME/.opticks/GEOM/GEOM.sh
 source $HOME/.opticks/GEOM/ELV.sh
 #unset ELV
 
-vars="BASH_SOURCE PWD GEOM ELV name bin TEST"
+
+_CFB=${GEOM}_CFBaseFromGEOM
+export CFB=${!_CFB}
+
+sidx=0 # solid index
+pidx=2 # prim index within the solid
+export SIDX=${SIDX:-$sidx}
+export PIDX=${PIDX:-$pidx}
+
+export FOLD=$CFB/CSGFoundry/SSim/scene/meshgroup/$SIDX/$PIDX
+vars="BASH_SOURCE PWD GEOM ELV name bin TEST _CFB CFB FOLD SIDX PIDX"
 
 defarg=info_run
 [ -n "$BP" ] && defarg="dbg"
@@ -45,5 +60,17 @@ if [ "${arg/dbg}" != "$arg" ]; then
     dbg__ $bin
     [ $? -ne 0 ] && echo $BASH_SOURCE dbg error && exit 3
 fi
+
+if [ "${arg/pdb}" != "$arg" ]; then
+    ${IPYTHON:-ipython} --pdb -i $script
+    [ $? -ne 0 ] && echo $BASH_SOURCE pdb error && exit 4
+fi
+
+if [ "${arg/ana}" != "$arg" ]; then
+    ${PYTHON:-python} $script
+    [ $? -ne 0 ] && echo $BASH_SOURCE ana error && exit 5
+fi
+
+
 
 exit 0

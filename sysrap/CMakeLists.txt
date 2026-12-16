@@ -1052,6 +1052,8 @@ set( PY_SCRIPTS
     smath.py
     OpticksCSG.py
     sphoton.py
+    stree.py
+    sfreq.py
 )
 
 set( SH_SCRIPTS

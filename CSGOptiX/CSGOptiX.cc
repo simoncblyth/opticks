@@ -1,31 +1,17 @@
 /**
-CSGOptiX.cc
-============
+CSGOptiX.cc : Converts SFoundry geometry into OptiX geometry
+=============================================================
 
-* NOTE : < 7 BRANCH NO LONGER VIABLE BUT ITS EXPEDIENT TO KEEP
-  IT FOR LAPTOP COMPILATION
+Crucial members:
 
-This code contains two branches for old (OptiX < 7) and new (OptiX 7+) API
+PIP
+   compiles optixir into an optix module
+   optixProgramGroupCreate for RG, MS, CH, IS
 
-Branched aspects:
+SBT
+   shader binding table
 
-1. CSGOptiX7.cu vs CSGOptiX6.cu
-2. Ctx/SBT/PIP  vs Six
-3. new workflow uses uploaded params extensively from CUDA device code,
-   old workflow with *Six* uses hostside params to populate the optix context
-   which then gets used on device
 
-   CSGOptiX::prepareParam (called just before launch)
-
-   * new workflow: uploads param
-   * old workflow: Six::updateContext passes hostside param into optix context variables
-
-   Six MATCHING NEEDS DUPLICATION FROM Params INTO CONTEXT VARIABLES AND BUFFERS
-
-HMM: looking like getting qudarap/qsim.h to work with OptiX < 7 is more effort than it is worth
-
-* would have to shadow it into context variables
-* CUDA textures would not work without optix textureSamplers
 
 **/
 
@@ -180,6 +166,10 @@ int CSGOptiX::SimtraceMain()
 /**
 CSGOptiX::SimulateMain
 -----------------------
+
+Note that CXS_LOAD is not normally defined - so this now normally
+does on-the-fly conversion from SSim/stree into CSGFoundry.
+The advantage is that are sensitive to OPTICKS_CSG_MODE of OLD/CBT/RPN
 
 **/
 

@@ -568,6 +568,10 @@ CSGPrim* CSGImport::importPrim_RPN(int primIdx, const snode& node )
 
         assert(n);
         if(!n->is_complemented_primitive()) s_bb::IncludeAABB( bb.data(), n->AABB(), out );
+        // THIS IS CONSERVATIVE - YIELDING AN OVERLARGE BBOX
+        // BUT GENERAL CODE TO TIGHTEN IS DIFFICULT
+        // TODO: HANDLE SOME SIMPLE CASES - AVOIDING SOME EGREGIOUS OVERLARGE BBOX
+
     }
 
     pr->setAABB( bb.data() );
@@ -665,7 +669,11 @@ CSGNode* CSGImport::importNode(int nodeOffset, int partIdx, const snode& node, c
     const char* name = fd->getMeshName(node.lvid)  ;
     bool strip = true ;
     std::string soname = st->get_lvid_soname(node.lvid, strip);
+    bool same_name = 0 == strcmp(soname.c_str(), name );
+    assert(same_name);
 
+    CSGSolid* last_added_solid = fd->last_added_solid ;
+    const char* last_added_solid_label = last_added_solid ? last_added_solid->getLabel() : nullptr ;
 
     bool write_rpn = fd->isRPN() && fd->rpn && nd ;
 
@@ -680,12 +688,11 @@ CSGNode* CSGImport::importNode(int nodeOffset, int partIdx, const snode& node, c
     bool expect = external_bbox_is_expected == false ;
     LOG_IF(fatal, !expect)
         << " NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED "
-        << " for node of type " << CSG::Name(typecode)
-        << " nd.lvid " << ( nd ? nd->lvid : -1 )
+        << " nodetype " << CSG::Name(typecode)
         << " node.lvid " << ( node.lvid )
-        << " soname " << soname
         << " name " << ( name ? name : "-" )
-        << " write_rpn " << ( write_rpn ? "YES" : "NO " )
+        << " wrpn " << ( write_rpn ? "YES" : "NO " )
+        << " last_added_solid_label " << ( last_added_solid_label ? last_added_solid_label : "-" )
         ;
 
     if(!write_rpn)

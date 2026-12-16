@@ -27,6 +27,81 @@ TODO : INVESTIGATE THIS NODELIST NOISE - CHECK THE BBOX IN USE
     /home/blyth/tmp/local/opticks_Release_g411/bin/cxs_min.sh : LOGFILE CSGOptiXSMTest.log in LOGDIR /home/blyth/tmp/opticks/GEOM/J26_4_1_opticks_Release_g411/CSGOptiXSMTest/ALL1_Re
 
 
+Added current solid label, mostly T12 but uni1_1 uni1_0 are F8::
+
+    2026-12-16 12:14:05.839 INFO  [1229736] [CSGFoundry::CreateFromSim@3239]  OPTICKS_CSG_MODE[RPN]
+    2026-12-16 12:14:06.732 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype discontiguous node.lvid 270 name uni1_1 wrpn YES last_added_solid_label F8
+    2026-12-16 12:14:06.733 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype discontiguous node.lvid 269 name uni1_0 wrpn YES last_added_solid_label F8
+    2026-12-16 12:14:06.751 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 35 name Waterdistributor_1 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.751 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 34 name Waterdistributor_0 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.752 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 35 name Waterdistributor_1 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.752 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 34 name Waterdistributor_0 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.752 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 42 name WaterDistributorPartIIIUnion_Seg1 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.773 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 247 name Waterdistributor_3 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.774 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 246 name Waterdistributor_2 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.775 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 247 name Waterdistributor_3 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.776 FATAL [1229736] [CSGImport::importNode@685]  NOT EXPECTING LEAF WITH EXTERNAL BBOX EXPECTED  nodetype contiguous node.lvid 246 name Waterdistributor_2 wrpn YES last_added_solid_label T12
+    2026-12-16 12:14:06.904 INFO  [1229736] [CSGFoundry::CreateFromSim@3241] ]
+     gas_idx  0 A mml                              3070:sWorld mg Y ps.desc SCSGPrimSpec primitiveIndexOffset    0 num_prim 3070 stride_in_bytes    64 device  0
+     gas_idx  1 A mml                    5:PMT_3inch_pmt_solid mg Y ps.desc SCSG
+
+
+NB even with triangulated T12 an overlarge bbox is still a problem.
+
+* HMM: the global bb are going to be enormous ?
+
+
+
+Q: Why the CSGImport noise with RPN but not CBT ?
+A: Because CBT uses importListnode not the standard importNode for listnode::
+
+    399     for(int i=0 ; i < bn ; i++)
+    400     {
+    401         int partIdx = i ;
+    402         const sn* nd = nds[partIdx];
+    403
+    404         CSGNode* n = nullptr ;
+    405         if(nd && nd->is_listnode())
+    406         {
+    407             n = importListnode(pr->nodeOffset(), partIdx, node, nd ) ;
+    408
+    409             int num_sub = nd->child.size() ;
+    410             for(int j=0 ; j < num_sub ; j++)
+    411             {
+    412                 const sn* c = nd->child[j];
+    413                 subs.push_back(c);
+    414             }
+    415             n->setSubNum(num_sub);
+    416             n->setSubOffset(sub_offset);
+    417             sub_offset += num_sub ;
+    418         }
+    419         else
+    420         {
+    421             n = importNode(pr->nodeOffset(), partIdx, node, nd ) ;
+    422         }
+    423         assert(n);
+    424         if(root == nullptr) root = n ;   // first node becomes root
+    425
+    426         if(!n->is_complemented_primitive()) s_bb::IncludeAABB( bb.data(), n->AABB(), out );
+    427     }
+
+
+
+TODO : CSGFoundry_CreateFromSim_CSGPrim_Test.sh auto checking of CSGPrim bbox
+-------------------------------------------------------------------------------
+
+How to access global triangles and compare to global bbox ?
+
+* follow what SBT::createGAS does
+
+
+
+
+TODO : REVIVE geometry scan ~/o/notes/sop/geometry_scanning_to_check_for_bottlenecks.rst COMPARE CSG MODES
+--------------------------------------------------------------------------------------------------------------
+
+
+
 
 
 How/where to branch between OLD/CBT/RPN geometry and intersection impl ?
@@ -657,6 +732,11 @@ CSGOptiX_RG.h::
 Within Release build - improvement from both SER + RPN more than 2x::
 
      21.58/10.02  2.153
+
+
+
+
+
 
 
 

@@ -19,7 +19,7 @@ struct SMeshGroup
 {
     static constexpr const bool DUMP = false ;
     std::vector<const SMesh*> subs ;
-    std::vector<std::string> names ;
+    std::vector<std::string> names ;  // just integer strings
 
     SMeshGroup();
 
@@ -30,8 +30,9 @@ struct SMeshGroup
     NPFold* serialize() const ;
     void save(const char* dir) const ;
     static SMeshGroup* Import(const NPFold* fold );
-    void import(const NPFold* fold );
+    void import_(const NPFold* fold );
 
+    std::string desc() const ;
     std::string descRange(const std::vector<std::string>* soname=nullptr) const ;
     static std::string DescSubMesh(const std::vector<const SMesh*>& subs, const std::vector<std::string>* soname);
     void findSubMesh(std::vector<const SMesh*>& subs, int lvid) const;
@@ -126,26 +127,41 @@ inline SMeshGroup* SMeshGroup::Import(const NPFold* fold )
 {
     if(DUMP) std::cout << "[SMeshGroup::Import \n" ;
     SMeshGroup* mg = new SMeshGroup ;
-    mg->import(fold);
+    mg->import_(fold);
     if(DUMP) std::cout << "]SMeshGroup::Import \n" ;
     return mg ;
 }
 
-inline void SMeshGroup::import(const NPFold* fold )
+inline void SMeshGroup::import_(const NPFold* fold )
 {
     int num_sub = fold->get_num_subfold() ;
-    if(DUMP) std::cout << "[SMeshGroup::import num_sub " << num_sub << "\n" ;
+    if(DUMP) std::cout << "[SMeshGroup::import_ num_sub " << num_sub << "\n" ;
     for(int i=0 ; i < num_sub ; i++)
     {
         const NPFold* sub = fold->get_subfold(i);
-        if(DUMP) std::cout << ".SMeshGroup::import sub.desc " << sub->desc() << "\n" ;
+        if(DUMP) std::cout << ".SMeshGroup::import_ sub.desc " << sub->desc() << "\n" ;
 
         const SMesh* m = SMesh::Import(sub) ;
-        if(DUMP) std::cout << ".SMeshGroup::import SMesh::Import(sub).lvid" << m->lvid << "\n" ;
+        if(DUMP) std::cout << ".SMeshGroup::import_ SMesh::Import(sub).lvid" << m->lvid << "\n" ;
         subs.push_back(m);
     }
     names = fold->names ;
-    if(DUMP) std::cout << "]SMeshGroup::import num_sub " << num_sub << "\n" ;
+    if(DUMP) std::cout << "]SMeshGroup::import_ num_sub " << num_sub << "\n" ;
+}
+
+
+inline std::string SMeshGroup::desc() const
+{
+    size_t num_subs = subs.size();
+    size_t num_names = names.size();
+    std::stringstream ss ;
+    ss << "[SMeshGroup::desc"
+       << " num_subs " << num_subs
+       << " num_names " << num_names
+       << "]\n"
+       ;
+    std::string str = ss.str() ;
+    return str ;
 }
 
 inline std::string SMeshGroup::descRange(const std::vector<std::string>* soname) const
@@ -181,16 +197,8 @@ inline void SMeshGroup::findSubMesh(std::vector<const SMesh*>& collect_subs, int
     for(size_t i=0 ; i < num_subs ; i++)
     {
         const SMesh* sub = subs[i];
-        if(lvid == sub->lvid) collect_subs.push_back(sub); 
+        if(lvid == sub->lvid) collect_subs.push_back(sub);
     }
 }
-
-
-
-
-
-
-
-
 
 

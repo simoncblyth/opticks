@@ -85,6 +85,7 @@ struct SMesh
 
     SMesh();
 
+    void get_aabb(float* aabb) const ;
     const float* get_mn() const ;
     const float* get_mx() const ;
     const float* get_ce() const ;
@@ -383,6 +384,17 @@ inline SMesh::SMesh()
     mx(0.f),
     ce(0.f)
 {
+}
+
+inline void SMesh::get_aabb(float* aabb) const
+{
+    const float* mn = get_mn();
+    const float* mx = get_mx();
+    for(int i=0 ; i < 3 ; i++)
+    {
+        aabb[i+0] = mn[i];
+        aabb[i+3] = mx[i];
+    }
 }
 
 inline const float* SMesh::get_mn() const { return glm::value_ptr(mn); }

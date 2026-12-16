@@ -73,6 +73,8 @@ struct SYSRAP_API s_bb
     template<typename T, int N> static std::string Desc_( const T* v );
     template<typename T, int N> static std::string DescNumPy_( const T* v, const char* symbol = "bb", bool imp = false );
     template<typename T, int N> static bool AllZero_( const T* v );
+    template<typename T, int N> static T    MaxAbsoluteDiff_( const T* a, const T* b );
+    template<typename T, int N> static bool AllClose_( const T* a, const T* b, T epsilon=1e-6 );
     template<typename T, int N> static bool Degenerate_( const T* v );
 
     template<typename S, typename T>
@@ -232,13 +234,13 @@ inline bool s_bb::AllZero_( const T* v ) // static
     return count == N ;
 }
 
-template<typename T>
-inline T s_bb::MaxAbsoluteDiff( const T* a, const T* b )
+template<typename T, int N>
+inline T s_bb::MaxAbsoluteDiff_( const T* a, const T* b )
 {
     if(!a || !b) return std::numeric_limits<T>::max() ;
 
     T mxdiff = T(0);
-    for(int i=0 ; i < 6 ; i++)
+    for(int i=0 ; i < N ; i++)
     {
         T diff = std::abs(a[i]-b[i]);
         mxdiff = std::max(mxdiff, diff);
@@ -247,13 +249,24 @@ inline T s_bb::MaxAbsoluteDiff( const T* a, const T* b )
 }
 
 template<typename T>
-inline bool s_bb::AllClose( const T* a, const T* b, T epsilon )
+inline T s_bb::MaxAbsoluteDiff( const T* a, const T* b )
 {
-    return MaxAbsoluteDiff<T>(a,b) < epsilon ;
+    return MaxAbsoluteDiff_<T,6>(a, b);
 }
 
 
 
+template<typename T, int N>
+inline bool s_bb::AllClose_( const T* a, const T* b, T epsilon )
+{
+    return MaxAbsoluteDiff_<T, N>(a,b) < epsilon ;
+}
+
+template<typename T>
+inline bool s_bb::AllClose( const T* a, const T* b, T epsilon )
+{
+    return AllClose_<T,6>(a, b, epsilon) ;
+}
 
 
 

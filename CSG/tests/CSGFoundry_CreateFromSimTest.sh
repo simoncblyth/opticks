@@ -23,11 +23,11 @@ bin=CSGFoundry_CreateFromSimTest
 script=CSGFoundryAB.py
 
 
-export OPTICKS_CSG_ALT=RPN
-# changes CSGFoundry::CreateFromSim to create an additional
-# alternative foundry for experimentation
-
-
+mode=OLD
+#mode=CBT
+#mode=RPN
+export OPTICKS_CSG_MODE=$mode
+# controls OLD/CBT/RPN flavor of the CSGFoundry::CreateFromSim geometry
 
 srcd=$HOME/.opticks/GEOM
 
@@ -65,7 +65,7 @@ loglevel(){
 loglevel
 
 
-defarg=info_run_ana
+defarg=info_run_pdb
 arg=${1:-$defarg}
 
 

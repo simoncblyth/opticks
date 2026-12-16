@@ -965,6 +965,36 @@ void CSGFoundry::dumpSolid(unsigned solidIdx) const
     }
 }
 
+/**
+CSGFoundry::gather_prim_bbox_float
+------------------------------------
+
+Analogous to SCSGPrimSpec::gather
+
+**/
+
+void CSGFoundry::gather_prim_bbox_float(std::vector<float>& out, unsigned solidIdx )
+{
+    const CSGSolid* so = getSolid(solidIdx);
+    int primOffset = so->primOffset ;
+    int numPrim = so->numPrim  ;
+
+    unsigned size_in_floats = 6 ;
+    out.resize( numPrim*size_in_floats );
+
+    for(int i=0 ; i < numPrim ; i++)
+    {
+        int primIdx = primOffset + i ;  //  absolute primIdx
+        const CSGPrim* pr = getPrim(primIdx) ;
+        const float* aabb = pr->AABB();
+        const float* src = aabb  ;
+
+        float* dst = out.data() + size_in_floats*i ;
+        memcpy(dst, src,  sizeof(float)*size_in_floats );
+    }
+}
+
+
 
 int CSGFoundry::findSolidIdx(const char* label) const
 {
@@ -3776,7 +3806,6 @@ std::string CSGFoundry::descGAS() const
     std::string s = ss.str();
     return s ;
 }
-
 
 
 

@@ -58,7 +58,7 @@ void test_PrimSpec()
         unsigned solidIdx = i ;
         std::cout << "solidIdx " << solidIdx << std::endl ;
         SCSGPrimSpec ps = fd.getPrimSpec(solidIdx);
-        ps.dump("");
+        ps.dump();
     }
 
     std::string fdd = fd.desc();

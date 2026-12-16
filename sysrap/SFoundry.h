@@ -42,6 +42,7 @@ struct SFoundry
     virtual bool              isSolidTrimesh(int gas_idx) const            = 0 ;  // getting from CSGSolid should avoid this
     virtual const CSGSolid*   getSolid(unsigned solidIdx) const            = 0 ;
     virtual SCSGPrimSpec getPrimSpec( unsigned solidIdx) const             = 0 ;  // could get from SDeviceGeometry + CSGSolid
+    virtual SCSGPrimSpec getPrimSpecHost( unsigned solidIdx) const         = 0 ;
     virtual const std::string& getSolidMMLabel(unsigned solidIdx) const    = 0 ;
 
     virtual const CSGPrim*    getPrim(unsigned primIdx) const              = 0 ;

@@ -176,6 +176,8 @@ struct CSG_API CSGFoundry : public SFoundry
     void dump() const ;
     void dumpSolid() const ;
     void dumpSolid(unsigned solidIdx ) const ;
+    void gather_prim_bbox_float(std::vector<float>& out, unsigned solidIdx );
+
     int findSolidIdx(const char* label) const  ; // -1 if not found
     void findSolidIdx(std::vector<unsigned>& solid_idx, const char* label) const ;
     std::string descSolidIdx( const std::vector<unsigned>& solid_selection ) ;

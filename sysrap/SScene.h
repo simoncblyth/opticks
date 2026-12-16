@@ -97,6 +97,7 @@ struct SScene
     void initFromTree_Node(SMeshGroup* mg, int ridx, const snode& node, const stree* st);
     void initFromTree_Instance (const stree* st);
 
+    const SMeshGroup* getMeshGroup_(int idx) const ;
     const SMeshGroup* getMeshGroup(int idx) const ;
     const SMesh*      getMeshMerge(int idx) const ;
 
@@ -472,10 +473,20 @@ inline void SScene::initFromTree_Instance(const stree* st)
 
 
 
-inline const SMeshGroup* SScene::getMeshGroup(int idx) const
+inline const SMeshGroup* SScene::getMeshGroup_(int idx) const
 {
     return idx < int(meshgroup.size()) ? meshgroup[idx] : nullptr ;
 }
+inline const SMeshGroup* SScene::getMeshGroup(int idx) const
+{
+    const SMeshGroup* mg = getMeshGroup_(idx);
+    assert( mg->subs.size() == mg->names.size() );
+    return mg ;
+}
+
+
+
+
 inline const SMesh*      SScene::getMeshMerge(int idx) const
 {
     return idx < int(meshmerge.size()) ? meshmerge[idx] : nullptr ;
