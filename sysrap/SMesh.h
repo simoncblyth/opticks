@@ -294,9 +294,18 @@ inline void SMesh::import_(const NPFold* fold, const glm::tmat4x4<double>* tr )
     {
         import_original( fold, tr );
     }
-
-
 }
+
+
+/**
+SMesh::import_concat
+---------------------
+
+The transform is asserted to be null for a concatenated mesh as
+transforms must be applied separately prior to concatenation.
+
+**/
+
 
 inline void SMesh::import_concat(const NPFold* fold, const glm::tmat4x4<double>* tr )
 {

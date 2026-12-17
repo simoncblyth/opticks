@@ -238,6 +238,8 @@ struct CSG_API CSGFoundry : public SFoundry
     unsigned getNumSolid() const;        // STANDARD_SOLID count
     unsigned getNumSolidTotal() const;   // all solid count
 
+
+    unsigned getNumPrim_sumOverSolids() const;
     unsigned getNumPrim() const;
     unsigned getNumNode() const;
     unsigned getNumPlan() const;

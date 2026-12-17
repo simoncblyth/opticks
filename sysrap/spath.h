@@ -609,6 +609,7 @@ directories that must be resolved.
 
 inline const char* spath::ResolveTopLevel( const char* spec )
 {
+    if(!spec) return nullptr ;
     const char* path = spath::Resolve(spec) ;
     bool path_unresolved = spath::LooksUnresolved(path, spec);
     if(path_unresolved)

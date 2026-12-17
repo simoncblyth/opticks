@@ -12,8 +12,11 @@ EOU
 }
 
 cd $(dirname $(realpath $BASH_SOURCE))
-bin=CSGFoundry_CreateFromSim_CSGPrim_Test
 
+
+name=CSGFoundry_CreateFromSim_CSGPrim_Test
+bin=$name
+script=$name.py
 
 mode=OLD
 #mode=CBT
@@ -26,10 +29,10 @@ unset OPTICKS_CSG_MODE  # check default
 source $HOME/.opticks/GEOM/GEOM.sh  ## sets GEOM envvar, use GEOM bash function to setup/edit
 CFB=${GEOM}_CFBaseFromGEOM
 
-export FOLD=/tmp/$USER/opticks/$bin
+export FOLD=/tmp/$USER/opticks/$name
 mkdir -p $FOLD
 
-vv="$vv BASH_SOURCE bin GEOM BASE FOLD check script LVID NDID scsg_level"
+vv="$vv BASH_SOURCE name bin script GEOM BASE FOLD check script LVID NDID scsg_level"
 
 loglevel(){
    export CSGFoundry=INFO

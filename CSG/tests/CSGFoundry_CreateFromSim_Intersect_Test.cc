@@ -260,6 +260,14 @@ inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_all()
 
 }
 
+/**
+CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv
+-------------------------------------------------------
+
+
+**/
+
+
 inline void CSGFoundry_CreateFromSim_Intersect_Test::intersect_lv(unsigned lvid, const char* lvn)
 {
     current_root = sn::GetLVRoot(lvid);

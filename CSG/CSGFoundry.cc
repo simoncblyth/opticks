@@ -1543,6 +1543,17 @@ unsigned CSGFoundry::getNumSolid() const {  return getNumSolid(STANDARD_SOLID); 
 unsigned CSGFoundry::getNumSolidTotal() const { return solid.size(); }
 
 
+unsigned CSGFoundry::getNumPrim_sumOverSolids() const
+{
+    int numPrimSum = 0 ;
+    for(unsigned i=0 ; i < getNumSolid() ; i++)
+    {
+        const CSGSolid* so = getSolid(i);
+        numPrimSum += so->numPrim ;
+    }
+    assert( numPrimSum == int(prim.size()) );
+    return numPrimSum ;
+}
 
 unsigned CSGFoundry::getNumPrim() const  { return prim.size();  }
 unsigned CSGFoundry::getNumNode() const  { return node.size(); }
@@ -3283,7 +3294,10 @@ Instanciation grabs the (SSim)sim instance
 
 CSGFoundry* CSGFoundry::CreateFromSim_(int CSGMode) // static
 {
-    assert(SSim::Get() != nullptr);
+    bool have_sim = SSim::Get() != nullptr ;
+    LOG_IF(fatal, !have_sim) << " ABORT - CreateFromSim_ requires SSim instance " ;
+    if(!have_sim) return nullptr ;
+
     CSGFoundry* fd = new CSGFoundry ;
     fd->setCSGMode(CSGMode);
     CSGImport*  im = new CSGImport(fd);

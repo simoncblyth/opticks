@@ -36,6 +36,8 @@ set(CUDA_TEST_SOURCES
     CSGPrimImpTest.cc
     CSGNodeImpTest.cc
     CSGFoundry_IntersectPrimTest.cc
+    CSGFoundryIntersectPrimTest.cc
+
     CSGFoundry_SGeo_SEvt_Test.cc
     CSGFoundry_addPrimNodes_Test.cc
 

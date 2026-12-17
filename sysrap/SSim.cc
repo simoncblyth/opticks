@@ -111,13 +111,23 @@ SSim* SSim::Load(){ return Load_(nullptr) ; }
 SSim* SSim::Load_(const char* base_)
 {
     LOG(LEVEL) << "[" ;
-    const char* ssb = spath::Resolve("$CFBaseFromGEOM/CSGFoundry") ;
-    const char* base = spath::Resolve(base_ ? base_ : ssb );
+    const char* ssb = spath::ResolveTopLevel("$CFBaseFromGEOM/CSGFoundry") ;
+    const char* base = spath::ResolveTopLevel(base_ ? base_ : ssb );
     LOG(LEVEL)
        << " ssb [" << ( ssb ? ssb : "-" ) << "]"
        << " base_ [" << ( base_ ? base_ : "-" ) << "]"
        << " base [" << ( base ? base : "-" ) << "]"
        ;
+
+    LOG_IF(fatal, !base)
+       << " FAIL TO LOAD SSim "
+       << " ssb [" << ( ssb ? ssb : "-" ) << "]"
+       << " base_ [" << ( base_ ? base_ : "-" ) << "]"
+       << " base [" << ( base ? base : "-" ) << "]"
+       ;
+
+
+    if(!base) return nullptr ;
 
     SSim* sim = new SSim ;
     sim->load(base);    // reldir defaults to "SSim"

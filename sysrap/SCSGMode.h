@@ -17,6 +17,7 @@ struct SCSGMode
     static constexpr const char* CBT_ = "CBT" ;
     static constexpr const char* RPN_ = "RPN" ;
 
+    static bool IsOLD_or_CBT(int csgmode);
     static bool IsOLD(int csgmode);
     static bool IsCBT(int csgmode);
     static bool IsRPN(int csgmode);
@@ -42,6 +43,7 @@ inline int SCSGMode::Type(const char* name)
     return type ;
 }
 
+inline bool SCSGMode::IsOLD_or_CBT(int csgmode){  return csgmode == CSGMode_OLD || csgmode == CSGMode_CBT ; }
 inline bool SCSGMode::IsOLD(int csgmode){  return csgmode == CSGMode_OLD ; }
 inline bool SCSGMode::IsCBT(int csgmode){  return csgmode == CSGMode_CBT ; }
 inline bool SCSGMode::IsRPN(int csgmode){  return csgmode == CSGMode_RPN ; }

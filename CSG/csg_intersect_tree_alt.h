@@ -596,13 +596,13 @@ void intersect_tree_alt<CSGNode_traits>(
                 assert(csg.curr >= 1);  // curr:1 means 2 items at slots 0,1
 #endif
                 bool firstLeft = signbit(csg.data[csg.curr].w) ;
-                bool secondLeft = signbit(csg.data[csg.curr-1].w) ;
 
 #ifdef DEBUG_PIDXYZ
                //if(dumpxyz) printf("//intersect_tree_alt.CBT  nodeIdx %d firstLeft %d secondLeft %d \n", nodeIdx, firstLeft, secondLeft );
 #endif
 
 #ifdef DEBUG_ALT
+                bool secondLeft = signbit(csg.data[csg.curr-1].w) ;
                 if(!(firstLeft ^ secondLeft))
                 {
                     printf("//intersect_tree_alt.CBT ERROR_XOR_SIDE nodeIdx %4d typecode %d tl %10.3f tr %10.3f sl %d sr %d \n",

@@ -12,9 +12,8 @@ The SScene is populated via a surprisingly high level
 call stack::
 
     G4CXOpticks::setGeometry
-    SSim::initSceneFromTree
+    SSim::afterPopulated
     SScene::initFromTree
-
 
 To some extent the SScene acts as a minimal sub-selection of the
 full stree.h info needed to do triangulated rendering both
@@ -176,7 +175,7 @@ SScene::Load
 HMM cf CSGFoundry::Load which uses SSim::set_override_scene
 
 Dependency on SGeoConfig.cc (ie library functionality, not just header only)
-is inconvenient for examples/UseShaderSGLFW_SScene. Workaraound is to
+is inconvenient for examples/UseShaderSGLFW_SScene. Workaround is to
 use lowerlevel SScene::Load_ without the ELV functionality.
 
 **/
@@ -242,7 +241,7 @@ Note the surprisingly high level call stack,
 immediately after stree population by U4Tree::Create::
 
     G4CXOpticks::setGeometry
-    SSim::initSceneFromTree
+    SSim::afterPopulated
     SScene::initFromTree
 
 Creating::
@@ -307,6 +306,8 @@ inline void SScene::initFromTree_Triangulate(const stree* st)
 SScene::initFromTree_Global
 ---------------------------
 
+1. populates (SMeshGroup)mg with sub for each structural snode
+2. concatenates SMeshGroup (SMesh)subs to form (SMesh)meshmerge
 
 **/
 
@@ -383,6 +384,12 @@ inline void SScene::initFromTree_Factor_(int ridx, const stree* st)
     st->get_repeat_node(nodes, q_repeat_index, q_repeat_ordinal) ;
     int num_node = nodes.size();
 
+    // different ridx[>0] correspond to compound solids (think PMT types)
+    // picking nodes with q_repeat_ordinal=0 means picking the nodes that
+    // comprise the first repeated compound solid - so there will
+    // often be more that one such nodes corresponding to the nested volumes
+    // that comprise a single instanced PMT for example
+
     if(level>0) std::cout
         << "SScene::initFromTree_Factor"
         << " level " << level
@@ -421,7 +428,7 @@ Contrast with CSGFoundry which goes further delving into
 the transforms of the CSG constituents.
 
 1. get transform for snode::index from stree
-2. import SMesh for snode::lvid from stree, possibly applying the transform
+2. import SMesh for snode::lvid from stree, possibly applying the m2w transform
 3. collect SMesh into SMeshGroup
 
 

@@ -4,10 +4,10 @@ CSGFoundry_CreateFromSim_CSGPrim_Test.cc
 
 Creates CSGFoundry from SSim and SSim/stree
 
-bbox_test_0
+bbox_primspec_prim_consistency_test
     Check that bbox floats from SCSGPrimSpec match those from CSGPrim
 
-bbox_test_1
+bbox_compare_test
     Check bbox by comparison of CSGPrim bbox and Geant4 triangulated vtx range
 
 
@@ -37,11 +37,14 @@ struct CSGFoundry_CreateFromSim_CSGPrim_Test
     int bbox_test();
     int bbox_test(unsigned gas_idx);
 
-    int bbox_test_0();
-    int bbox_test_0(unsigned gas_idx);
+    int bbox_primspec_prim_consistency_test();
+    int bbox_primspec_prim_consistency_test(unsigned gas_idx);
 
-    int bbox_test_1();
-    int bbox_test_1(unsigned gas_idx);
+    //int bbox_tighten_test();
+    //int bbox_tighten_test(unsigned gas_idx);
+
+    int bbox_compare_test();
+    int bbox_compare_test(unsigned gas_idx, int* meta, float* bbs, int nj, int nk );
 
 };
 
@@ -71,28 +74,29 @@ void CSGFoundry_CreateFromSim_CSGPrim_Test::init()
 int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test()
 {
     int rc = 0 ;
-    //rc += bbox_test_0();
-    rc += bbox_test_1();
+    rc += bbox_primspec_prim_consistency_test();
+    //rc += bbox_tighten_test();
+    rc += bbox_compare_test();
     return rc;
 }
 
 
 /**
-CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_0
-----------------------------------------------------
+CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_primspec_prim_consistency_test
+-----------------------------------------------------------------------------
 
 Check that bbox floats from SCSGPrimSpec match those from CSGPrim
 
 **/
 
 
-int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_0()
+int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_primspec_prim_consistency_test()
 {
     int rc = 0 ;
-    for(unsigned i=0 ; i < fd->getNumSolid() ; i++) rc += bbox_test_0(i);
+    for(unsigned i=0 ; i < fd->getNumSolid() ; i++) rc += bbox_primspec_prim_consistency_test(i);
     return rc ;
 }
-int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_0(unsigned gas_idx)
+int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_primspec_prim_consistency_test(unsigned gas_idx)
 {
     bool trimesh = fd->isSolidTrimesh(gas_idx);
     const std::string& mmlabel = fd->getSolidMMLabel(gas_idx);
@@ -140,22 +144,69 @@ int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_0(unsigned gas_idx)
 
 
 
-int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_1()
+/**
+int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_tighten_test()
 {
     int rc = 0 ;
-    for(unsigned i=0 ; i < fd->getNumSolid() ; i++) rc += bbox_test_1(i);
+    for(unsigned i=0 ; i < fd->getNumSolid() ; i++) rc += bbox_tighten_test(i);
+    return rc ;
+}
+
+int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_tighten_test(unsigned gas_idx)
+{
+    const CSGSolid* so = fd->getSolid(soIdx);
+    const char* sol = so->getLabel();
+    int primOffset = so->primOffset ;
+    int numPrim = so->numPrim  ;
+
+    for(int i=0 ; i < numPrim ; i++)
+    {
+        int primIdx = primOffset + i ;  //  absolute primIdx
+        const CSGPrim* pr = fd->getPrim(primIdx) ;
+
+        // HMM - NEED ISECT ENCAPSULATION THAT HIDES THE NODE TYPES
+
+    }
+
+}
+**/
+
+
+
+
+
+int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_compare_test()
+{
+    int ni = fd->getNumPrim_sumOverSolids() ;
+    int nj = 2 ;
+    int nk = 6 ;
+
+    NP* _meta = NP::Make<int>(ni,4);
+    NP* _bbs = NP::Make<float>(ni, nj, nk);
+
+    NPFold* fold = new NPFold ;
+    fold->add("bbs",  _bbs );
+    fold->add("meta", _meta );
+
+    int*  meta = _meta->values<int>();
+    float* bbs = _bbs->values<float>();
+
+    int rc = 0 ;
+    for(unsigned i=0 ; i < fd->getNumSolid() ; i++) rc += bbox_compare_test(i, meta, bbs, nj, nk );
+
+    fold->save("$FOLD");
     return rc ;
 }
 
 /**
-CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_1
-----------------------------------------------------
+CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_compare_test
+---------------------------------------------------------
 
 Compare ana and tri bbox
 
 **/
 
-int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_1(unsigned soIdx)
+int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_compare_test(unsigned soIdx, int* meta, float* bbs, int nj, int nk )
 {
     const CSGSolid* so = fd->getSolid(soIdx);
     const char* sol = so->getLabel();
@@ -168,6 +219,7 @@ int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_1(unsigned soIdx)
 
     bool select_mxd100 = SELECT != nullptr && 0==strcmp(SELECT,"mxd100") ;
 
+
     for(int i=0 ; i < numPrim ; i++)
     {
         int primIdx = primOffset + i ;  //  absolute primIdx
@@ -175,8 +227,8 @@ int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_1(unsigned soIdx)
 
         int lvid = pr->meshIdx();
         const char* lvn = fd->getMeshName(lvid);
-        sn* root = sn::GetLVRoot(lvid);
-
+        [[maybe_unused]] sn* root = sn::GetLVRoot(lvid);
+        assert(root);
 
         int globalPrimIdx = pr->globalPrimIdx();
         assert( primIdx == globalPrimIdx );
@@ -190,6 +242,19 @@ int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_1(unsigned soIdx)
 
         const float* prbb = pr->AABB();
         float mxd = s_bb::MaxAbsoluteDiff<float>(prbb, msbb);
+
+        meta[primIdx*4 + 0] = soIdx ;
+        meta[primIdx*4 + 1] = i ;       // local
+        meta[primIdx*4 + 2] = primIdx ; // global
+        meta[primIdx*4 + 3] = lvid ;
+
+        for(int j = 0 ; j < nj ; j++)
+        {
+            float*       dst = bbs + primIdx*nj*nk + j*nk ;  // NB using absolute primIdx
+            const float* src = j == 0 ? prbb : msbb ;
+            memcpy( dst, src, nk*sizeof(float) );
+        }
+
 
         bool select = true ;
         if( select_mxd100 && mxd < 100.f ) select = false ;
@@ -207,12 +272,9 @@ int CSGFoundry_CreateFromSim_CSGPrim_Test::bbox_test_1(unsigned soIdx)
                  << "\n"
                  ;
 
-            std::cout << root->render_typetag() << "\n"
+            //std::cout << root->render_typetag() << "\n";
         }
-
-
     }
-
     return 0 ;
 }
 

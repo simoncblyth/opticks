@@ -3,7 +3,9 @@
 sbbox_rays.h
 ==============
 
-Populates rays with num_rays entries shooting into bbox from all directions.
+Populates rays with ni*nj entries shooting into bbox from all directions.
+For nj > 1 the ray is duplicated, eg for compartisons of different
+intersect implementations.
 
 **/
 

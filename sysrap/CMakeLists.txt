@@ -290,6 +290,7 @@ set(HEADERS
     snam.h
     smatsur.h
 
+    stri.h
 
     strid.h
     sfactor.h
@@ -305,6 +306,7 @@ set(HEADERS
 
     sprim.h
     sbbox_rays.h
+    sbbox_axis_rays.h
 
     s_pa.h
     s_bb.h

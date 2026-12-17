@@ -283,8 +283,6 @@ Where the "$GEOM" variable is a user selected geometry identifer such as::
      J23_1_0_rc3_ok0
 
 
-* U4Tree/stree+SSim replaces the former GGeo+X4+.. packages
-
 **/
 
 
@@ -303,7 +301,9 @@ void G4CXOpticks::setGeometry(const G4VPhysicalVolume* world )
 
 
     LOG(LEVEL) << "[SSim::afterPopulated" ;
-    sim->afterPopulated(); // not so easy to do at lower level as do not want to change to SSim arg to U4Tree::Create for headeronly testing
+    sim->afterPopulated(); // populates SScene via SScene::initFromTree
+    // not so easy to do at lower level as do not want to change
+    // to SSim arg to U4Tree::Create for headeronly testing
     LOG(LEVEL) << "]SSim::afterPopulated" ;
 
 
