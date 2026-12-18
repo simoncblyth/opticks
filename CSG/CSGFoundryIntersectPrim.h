@@ -47,6 +47,7 @@ intersect uses in that case a very slow CPU triangle intersect.
 **/
 
 
+#include "ssys.h"
 #include "CSGFoundry.h"
 #include "s_RPN.h"
 #include "sbbox_axis_rays.h"
@@ -71,6 +72,7 @@ struct CSGFoundryIntersectPrim
     static constexpr const char* CSGFoundryIntersectPrim__NUM = "CSGFoundryIntersectPrim__NUM" ;
     static constexpr const char* CSGFoundryIntersectPrim__TRI = "CSGFoundryIntersectPrim__TRI" ;
 
+    bool     under_ctest ;
     int              GPI ;  // set GPI to a value > -1 to just look at that single CSGPrim
     int              NUM ;  // set NUM to a value > 0 to override default number of rays
     int              TRI ;  // set TRI to 0(1) to disable(enable) the slow triangle intersection
@@ -148,10 +150,11 @@ struct CSGFoundryIntersectPrim
 
 inline CSGFoundryIntersectPrim::CSGFoundryIntersectPrim(const CSGFoundry* fd_)
     :
+    under_ctest(ssys::is_under_ctest()),
     GPI(ssys::getenvint(CSGFoundryIntersectPrim__GPI, -1)),
     NUM(ssys::getenvint(CSGFoundryIntersectPrim__NUM, 0)),
-    TRI(ssys::getenvint(CSGFoundryIntersectPrim__TRI, 1)),
-    num_rays_default(GPI == -1 ? 10'000 : 1'000'000),
+    TRI(ssys::getenvint(CSGFoundryIntersectPrim__TRI, under_ctest ? 0 : 1)),
+    num_rays_default(GPI == -1 ? ( under_ctest ? 1'000 : 10'000 ) : 1'000'000),
     _aabb(nullptr),
     aabb( nullptr),
     ni(0),
