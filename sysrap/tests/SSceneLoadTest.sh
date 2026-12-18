@@ -9,7 +9,10 @@ Loads persisted SScene and dumps the desc::
 
 pdb
    independent of SSceneLoadTest.cc
-   loads (SIDX,PIDX) SMesh and CSGPrim bbox and 3D presents them using pyvista
+   loads (GPI) SMesh and CSGPrim bbox and 3D presents them using pyvista
+
+   GPI=3102 ~/o/sysrap/tests/SSceneLoadTest.sh pdb
+
 
 EOU
 }
@@ -34,13 +37,22 @@ source $HOME/.opticks/GEOM/ELV.sh
 _CFB=${GEOM}_CFBaseFromGEOM
 export CFB=${!_CFB}
 
-sidx=0 # solid index
-pidx=2 # prim index within the solid
-export SIDX=${SIDX:-$sidx}
-export PIDX=${PIDX:-$pidx}
+
+
+#sidx=0 # solid index
+#pidx=2 # prim index within the solid
+#export SIDX=${SIDX:-$sidx}
+#export PIDX=${PIDX:-$pidx}
+#unset SIDX
+#unset PIDX
+
+gpi=3102
+export GPI=${GPI:-$gpi}
+
+
 
 export FOLD=$CFB/CSGFoundry/SSim/scene/meshgroup/$SIDX/$PIDX
-vars="BASH_SOURCE PWD GEOM ELV name bin TEST _CFB CFB FOLD SIDX PIDX"
+vars="BASH_SOURCE PWD GEOM ELV name bin TEST _CFB CFB SIDX PIDX GPI"
 
 defarg=info_run
 [ -n "$BP" ] && defarg="dbg"

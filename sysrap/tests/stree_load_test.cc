@@ -18,6 +18,9 @@ stree_load_test.cc
     TEST=desc_factor_nodes FIDX=0               ~/o/sysrap/tests/stree_load_test.sh
     TEST=desc_repeat_node RIDX=0 RORD=0         ~/o/sysrap/tests/stree_load_test.sh
 
+
+    TEST=GetLVRoot LVID=464 ~/o/sysrap/tests/stree_load_test.sh
+
 **/
 
 #include "ssys.h"
@@ -82,6 +85,7 @@ struct stree_load_test
     int desc_sensor() const ;
     int desc_named(const char* key) const ;
 
+    int GetLVRoot(int LVID) const ;
 
     int main();
 };
@@ -842,7 +846,17 @@ inline int stree_load_test::desc_named(const char* key) const
      return 0 ;
 }
 
+inline int stree_load_test::GetLVRoot(int LVID) const
+{
+     const sn* root = sn::GetLVRoot(LVID);
+     std::cout
+         << "[stree_load_test::GetLVRoot LVID " << LVID    << "\n"
+         <<  ( root ? root->render_typetag() : "no-root" ) << "\n"
+         << "]stree_load_test::GetLVRoot LVID " << LVID    << "\n"
+         ;
 
+     return 0 ;
+}
 
 
 
@@ -898,6 +912,7 @@ inline int stree_load_test::main()
     if(ALL||strcmp(TEST, "desc_prim") == 0)                              rc += desc_prim();
     if(ALL||strcmp(TEST, "desc_sensor") == 0)                            rc += desc_sensor();
     if(sstr::StartsWith(TEST, "desc_named:"))                            rc += desc_named(TEST+strlen("desc_named:"));
+    if(ALL||strcmp(TEST, "GetLVRoot") == 0)                              rc += GetLVRoot(LVID);
 
     return rc ;
 }

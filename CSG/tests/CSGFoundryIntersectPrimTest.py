@@ -3,6 +3,13 @@
 CSGFoundryIntersectPrimTest.py
 ================================
 
+GPI -1
+   compare the three favors of bbox, looking for unexpected diffs
+   across all(sometimes with tri ones skipped) prim
+
+GPI > -1
+   visualize simtrace point cloud 3D positions for a single prim
+
 
 """
 import os, sys, logging
@@ -19,16 +26,53 @@ log = logging.getLogger(__name__)
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
 
-    GPI = os.environ.get("GPI", None)
-    if GPI is None or GPI == "ALL":
-        print(f"rerun pdb with a specific GPI - not {GPI}")
-        sys.exit(0)
-    pass
-
+    GPI = int(os.environ.get("GPI", -1))
     print(f" GPI {GPI} ")
-    f = Fold.Load("$FOLD/$GPI", symbol="f")
+    fold = "$FOLD" if GPI == -1 else "$FOLD/$GPI"
+    f = Fold.Load(fold, symbol="f")
     base = Path(f.base)
 
+    if GPI == -1:
+        print(repr(f))
+
+        ana_ = f.aabb[:,0] # CSGPrim
+        tri_ = f.aabb[:,1] # tri vtx
+        xrt_ = f.aabb[:,2] # axial ray trace
+        names_ = f.meta_names
+
+        numIsect = f.meta[:,9]
+
+        np.all( np.where( numIsect == 0 )[0] == np.arange(3246,3650) )
+        sli = slice(0,3245)  # dont include the tri at the end
+        ## TODO: NOT HARDCODED WAY TO SKIP THE TRI ?
+
+
+        ana = ana_[sli]
+        tri = tri_[sli]
+        xrt = xrt_[sli]
+        names = names_[sli]
+
+        cut = float(os.environ.get("CUT", "100"))
+        dif = np.abs(tri - xrt)  ## between vtx bbox and raytrace bbox
+        msk = (dif > cut).any(axis=1)
+
+        idx = np.where(msk)[0]           # shape indices
+        ana_bad = ana[msk]
+        tri_bad = tri[msk]
+        xrt_bad = xrt[msk]
+        dif_bad = dif[msk]
+        names_bad = names[msk]
+
+        print("CUT\n", cut)
+        print("idx\n", idx)
+        print("ana_bad\n", ana_bad)
+        print("tri_bad\n", tri_bad)
+        print("xrt_bad\n", xrt_bad)
+        print("dif_bad (compare tri and xrt bbox)\n", dif_bad)
+        print("names_bad\n", names_bad)
+
+        sys.exit(0)
+    pass
 
     a = f.simtrace
 

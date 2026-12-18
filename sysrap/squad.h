@@ -39,6 +39,7 @@ The vector types include::
    #include <cassert>
 
    #include <algorithm>
+   #include <cfloat>
    #include <cmath>
    #include <cstddef>
    #include <iterator>
@@ -316,6 +317,10 @@ struct quad4
     static NP* select_prim( const NP* simtrace, unsigned globalPrimIdx );
 
     static quad4 make_ephoton();
+    static bool is_simtrace_hit(const quad4& p);
+    static size_t simtrace_aabb(float* aabb, const quad4* rays, size_t num_rays);
+
+
     void ephoton() ;
     void normalize_mom_pol();
     void transverse_mom_pol();
@@ -1141,6 +1146,52 @@ inline quad4 quad4::make_ephoton()  // static
     return q ;
 }
 
+inline bool quad4::is_simtrace_hit(const quad4& p)  // static
+{
+    return p.q0.f.w > p.q1.f.w; // t > t_min
+}
+
+/**
+quad4::simtrace_aabb
+---------------------
+
+Used by CSGFoundryIntersectPrim::collect_AABB
+
+**/
+
+inline size_t quad4::simtrace_aabb(float* aabb, const quad4* rays, size_t num_rays) // static
+{
+    float min_x =  FLT_MAX, min_y =  FLT_MAX, min_z =  FLT_MAX;
+    float max_x = -FLT_MAX, max_y = -FLT_MAX, max_z = -FLT_MAX;
+    size_t num_hit = 0 ;
+    for (size_t i = 0; i < num_rays; ++i)
+    {
+        const quad4& p = rays[i];
+        if (!is_simtrace_hit(p)) continue;
+
+        const float3* ipos = p.v1();
+        if (!ipos) continue;
+
+        min_x = std::min(min_x, ipos->x);
+        min_y = std::min(min_y, ipos->y);
+        min_z = std::min(min_z, ipos->z);
+
+        max_x = std::max(max_x, ipos->x);
+        max_y = std::max(max_y, ipos->y);
+        max_z = std::max(max_z, ipos->z);
+        num_hit += 1 ;
+    }
+    bool any_hit = num_hit > 0 ;
+    aabb[0] = any_hit ? min_x : 0.f ;
+    aabb[1] = any_hit ? min_y : 0.f ;
+    aabb[2] = any_hit ? min_z : 0.f ;
+    aabb[3] = any_hit ? max_x : 0.f ;
+    aabb[4] = any_hit ? max_y : 0.f ;
+    aabb[5] = any_hit ? max_z : 0.f ;
+    return num_hit ;
+}
+
+
 
 inline void quad2::eprd()
 {
@@ -1173,6 +1224,9 @@ inline std::string quad2::desc() const
     std::string s = ss.str();
     return s ;
 }
+
+
+
 
 
 #endif
